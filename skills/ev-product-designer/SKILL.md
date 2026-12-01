@@ -32,6 +32,7 @@ OCPI 2.3.0 §8.3.1 `[OCPI230 §8.3.1]`”, „OCPP 2.0.1 O01.FR.15 `[201-P2 O01.
 |---|---|
 | `references/wymagania-produktu.md` | wymagania według ścieżki kierowcy (znalezienie, start, cena, pomoc), wartości pól OCPI Location, EVSE i Parking oraz dane AFIR 2025/655 dla NAP (jednostki, kody, poziomy), dostępność (EAA, terminal płatniczy), produkt operatora i partnera (pola CDR), platforma eMSP (wydanie i blokada tokenu, whitelist, `NO_CREDIT`, grupy tokenów, zdalny start i `CommandResult`), lista luk |
 | `references/rynek-dane.md` | liczba punktów i stacji (EIPA od 2019, EAFO, BNetzA), flota i rejestracje aut elektrycznych (Eurostat) z definicjami BEV i PHEV z AFIR, kategorie mocy AFIR według kraju, struktura cen i rodzaje umów CPO i eMSP (2024), rozbieżności między źródłami |
+| `references/kalkulator-ekonomiki.md` | ekonomika stacji jako kalkulator bez danych rynkowych (`scripts/station_economics.py`): roczny przepływ, NPV, IRR (metoda numeryczna), prosty i zdyskontowany zwrot, próg wykorzystania lub liczby sesji i ceny, tabela wrażliwości; wszystkie liczby podaje użytkownik ze źródłem; nie dane rynkowe, nie porada inwestycyjna |
 
 ## Procedura
 1. **Kto i gdzie:** kierowca, operator, partner; kanał (aplikacja MSP, ekran stacji, panel CPMS, mapa); kraj i moc
@@ -64,7 +65,8 @@ gdy dotyczy.
 - Brak widocznej opcji rezygnacji z automatycznej autoryzacji `[AFIR art. 5 ust. 2]`.
 - Ceny w `tariff_alt_text` obok `elements` są niezgodne z OCPI `[OCPI230 §11.3.1]`.
 - Drugi komunikat `AlwaysFront` zastępuje pierwszy `[201-P2 O01.FR.16]`.
-- Podawanie „typowego wykorzystania” lub „czasu zwrotu” bez danych źródłowych: baza takich danych nie ma.
+- Podawanie „typowego wykorzystania” lub „czasu zwrotu” bez danych źródłowych: baza takich danych nie ma. Czas zwrotu
+  liczysz skryptem `scripts/station_economics.py` tylko z liczb podanych przez użytkownika, wskazując, skąd je ma.
 - Liczby rynkowe podawaj z datą migawki i źródłem `[EIPA-STAT]` `[ESTAT-EQS]`; zbiory się zmieniają. Liczby krajowe PL
   bierz z EIPA, a EAFO do porównań między państwami (rozbieżność w `references/rynek-dane.md`).
 - Terminal płatniczy w ładowarce wprowadzonej do obrotu po 28.06.2025 podlega wymaganiom dostępności `[PL-DOST art. 9]`.
