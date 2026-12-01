@@ -3,6 +3,10 @@
 Format: newest version on top ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [SemVer](https://semver.org/)).
 Entries are generated from Conventional Commits by `scripts/release.py` (docs/RELEASING.md).
 
+## [0.1.27] — 2026-12-01
+### Added
+- **integration:** add OCPP 1.6J charge point simulator for CSMS tests
+
 ## [0.1.26] — 2026-12-01
 ### Added
 - **compliance:** register OCMF and add a structural OCMF validator
