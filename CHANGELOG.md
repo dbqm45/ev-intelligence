@@ -3,6 +3,10 @@
 Format: newest version on top ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [SemVer](https://semver.org/)).
 Entries are generated from Conventional Commits by `scripts/release.py` (docs/RELEASING.md).
 
+## [0.1.34] — 2026-12-01
+### Added
+- **energy:** add MQTT 3.1.1 and 5.0 (OASIS) to device communication
+
 ## [0.1.33] — 2026-12-01
 ### Added
 - **kb:** cover field service, driver support, OSCP and SunSpec
