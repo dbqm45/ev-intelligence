@@ -113,6 +113,20 @@ Błędy w analizie luk wykryte przy pracy:
 - luki-B D5/D6 cytują `OCPI230 §16.1` dla CiString; w 2.3.0 to §17.4 (§16 to moduł Payments).
 - pack-ev podaje dla EVSE ID „1–31 znaków” po `E`; wyrażenie OICP dopuszcza 1–30 `[OICP23-CPO-DT #EvseIDType]`.
 
+## Skrypty (fale 2 i 3, 2026-11-27 – 2026-12-01)
+| Skrypt pack-ev | Stan | Gdzie / co zmieniono |
+|---|---|---|
+| `ocpp_log_analyze.py`, `ocpi_tariff_calc.py` | przeniesione wcześniej | `ev-evse-diagnostics-expert/scripts/`, `ev-billing-tariff-expert/scripts/` |
+| `composite_schedule.py` | przeniesione, przebudowane | `ev-energy-smart-charging-expert/scripts/`; reguły z OCA zamiast libocpp, bez domyślnych 48 A |
+| `uptime_kpi.py` | przeniesione, przebudowane | `ev-charging-operations-expert/scripts/`; NEVI ściśle wg 23 CFR 680.116(b), tryb AFIR/OCPP bez progu |
+| `ocmf_check.py` | przeniesione po rejestracji OCMF | `ev-compliance-expert/scripts/`; `sources/safe-ocmf.yaml`; podpis nigdy nie jest „sprawdzony” |
+| `charge_sim.py`, `ocpp_ws.py` | przeniesione, poprawione | `ev-integration-architect/scripts/`; `Charging` po `StartTransaction.conf`, podprotokół wg [J16 §3.2] |
+| `ev_id_check.py` | przebudowane | `ev-domain-expert/scripts/`; wyrażenia z OICP 2.3, długości OCPI, kody EIPA z API |
+| `station_economics.py` | przeniesione jako kalkulator | `ev-product-designer/scripts/`; bez danych rynkowych (decyzja właściciela 2026-12-01) |
+| `kb.py`, `test_kb_ev.py` | **odrzucone** | dubluje `tools/ev_kb.py` |
+| `standards_check.py` | czeka | pomysł (daty wersji norm w `sources/*.yaml`), nie kod |
+| `run_ev_exam.py`, `ev_exam/` | czeka | runner zależy od tf; 104 pytania wymagają weryfikacji faktów przed przeniesieniem jako scenariusze |
+
 ## Pozostałe skille pack-ev
 Nieprzetworzone: pozycje nieujęte w tabelach powyżej. Kolejność i decyzje: `analiza/luki-podsumowanie.md`. Decyzje właściciela z 2026-11-15:
 - praktyka (P): przenosić, co pasuje; resztę zostawić tutaj z adnotacją;
