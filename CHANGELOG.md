@@ -3,6 +3,10 @@
 Format: newest version on top ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [SemVer](https://semver.org/)).
 Entries are generated from Conventional Commits by `scripts/release.py` (docs/RELEASING.md).
 
+## [0.1.33] — 2026-12-01
+### Added
+- **kb:** cover field service, driver support, OSCP and SunSpec
+
 ## [0.1.32] — 2026-12-01
 ### Added
 - **kb:** add payment, interruption, migration and ecosystem diagrams
