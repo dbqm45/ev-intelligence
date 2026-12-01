@@ -276,9 +276,10 @@ def _e(s) -> str:
     return html.escape(str(s if s is not None else ""))
 
 
-def _a(href: str, label: str, cls: str = "") -> str:
+def _a(href: str, label: str, cls: str = "", title: str = "") -> str:
     c = f' class="{cls}"' if cls else ""
-    return f'<a{c} href="#{_e(href)}">{_e(label)}</a>'
+    tt = f' title="{_e(title)}"' if title else ""
+    return f'<a{c} href="#{_e(href)}"{tt}>{_e(label)}</a>'
 
 
 def _stem(f: str) -> str:
@@ -298,11 +299,11 @@ def _a_src(i: str) -> str:
 
 
 def _a_dom(dom: dict) -> str:
-    return _a(f"dom--{dom['id']}", f"{dom['id']} {dom['name']}", "wl")
+    return _a(f"dom--{dom['id']}", dom["name"], "wl", dom["id"])
 
 
 def _a_sub(s: dict) -> str:
-    return _a(f"sub--{s['id']}", f"{s['id']} {s['name']}", "wl")
+    return _a(f"sub--{s['id']}", s["name"], "wl", s["id"])
 
 
 def _tags(*tags: str) -> str:
@@ -348,10 +349,10 @@ def tree(d: dict) -> str:
     for dom in d["domains"]:
         g = _gaps(dom)
         badge = f' <span class="gap">{g}</span>' if g else ""
-        h.append(f'<details><summary>{_a(f"dom--{dom["id"]}", f"{dom["id"]} {dom["name"]}")}{badge}</summary>')
+        h.append(f'<details><summary>{_a(f"dom--{dom["id"]}", dom["name"], title=dom["id"])}{badge}</summary>')
         for s in dom["subdomains"]:
             gap = ' <span class="gap">luka</span>' if not s["skills"] else ""
-            h.append(f'<div class="leaf">{_a(f"sub--{s["id"]}", f"{s["id"]} {s["name"]}")}{gap}</div>')
+            h.append(f'<div class="leaf">{_a(f"sub--{s["id"]}", s["name"], title=s["id"])}{gap}</div>')
         h.append("</details>")
     h.append('</details><details><summary>Skille</summary>')
     for n, s in d["skills"].items():
@@ -393,7 +394,7 @@ def view_dom(d: dict, dom: dict) -> str:
     files = [f for f in d["files"] if f["skill"] in dom["skills"]]
     rows = "".join(f'<tr><td>{_a_sub(s)}</td><td>{", ".join(_a_skill(k) for k in s["skills"]) or "<span class=gap>luka</span>"}'
                    f'</td><td>{"; ".join(_e(t) for t in s["topics"])}</td></tr>' for s in dom["subdomains"])
-    art = (f'<h1>{_e(dom["id"])} {_e(dom["name"])}</h1>'
+    art = (f'<h1>{_e(dom["name"])} <span class="id" title="identyfikator w taksonomii">{_e(dom["id"])}</span></h1>'
            + _props(f"priorytet: {_e(dom['priority'])}", "skille: " + (", ".join(_a_skill(k) for k in dom["skills"]) or "—"))
            + _tags("domena", dom["id"], dom["priority"]) + f'<p>{_e(dom["description"])}</p>'
            + f'<h2>Poddomeny</h2><div class="tbl"><table><tr><th>Poddomena</th><th>Skill</th><th>Tematy</th></tr>{rows}</table></div>'
@@ -412,14 +413,14 @@ def view_dom(d: dict, dom: dict) -> str:
     gaps = [s for s in dom["subdomains"] if not s["skills"]]
     aside = (_panel("Dokumenty, na których opiera się domena", _doc_list(d, ids, counts))
              + (_panel("Luki", "".join(f'<div class="li">{_a_sub(s)}</div>' for s in gaps)) if gaps else ""))
-    return _note(f'Kategorie / {_e(dom["id"])}', art, aside)
+    return _note(f'Kategorie / {_e(dom["name"])}', art, aside)
 
 
 def view_sub(d: dict, dom: dict, s: dict) -> str:
     owner = (", ".join(_a_skill(k) for k in s["skills"]) if s["skills"]
              else '<span class="gap">luka: żaden skill nie obejmuje tej poddomeny</span>')
     files = [f for f in d["files"] if f["skill"] in s["skills"]]
-    art = (f'<h1>{_e(s["id"])} {_e(s["name"])}</h1>' + _props("domena: " + _a_dom(dom), f"priorytet: {_e(s['priority'])}",
+    art = (f'<h1>{_e(s["name"])} <span class="id" title="identyfikator w taksonomii">{_e(s["id"])}</span></h1>' + _props("domena: " + _a_dom(dom), f"priorytet: {_e(s['priority'])}",
                                                                "skill: " + owner)
            + _tags("poddomena", dom["id"], s["id"], "luka" if not s["skills"] else "")
            + "<h2>Tematy</h2><ul>" + "".join(f"<li>{_e(t)}</li>" for t in s["topics"]) + "</ul>"
@@ -428,7 +429,7 @@ def view_sub(d: dict, dom: dict, s: dict) -> str:
                f'{_e(f["title"])}</span></li>' for f in files) + "</ul>" if files else "")
            + '<p class="muted">Skill odpowiada za poddomenę według taksonomii; nie każdy temat musi być już opisany.</p>')
     sib = "".join(f'<div class="li{" cur" if x is s else ""}">{_a_sub(x)}</div>' for x in dom["subdomains"])
-    return _note(f'Kategorie / {_e(dom["id"])} / {_e(s["id"])}', art, _panel("Poddomeny w " + dom["id"], sib))
+    return _note(f'Kategorie / {_a(f"dom--{dom["id"]}", dom["name"])} / {_e(s["name"])}', art, _panel("Inne poddomeny", sib))
 
 
 def view_skill(d: dict, n: str) -> str:
@@ -556,7 +557,7 @@ main{min-width:0}main>section{display:none}main>section:target{display:block}mai
 code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 3px}
 pre{background:var(--card);border:1px solid var(--line);padding:10px;overflow:auto}.tbl{overflow-x:auto}table{border-collapse:collapse;margin:8px 0;width:100%;font-size:13.5px}
 th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
-.muted{color:var(--muted)}.gap{color:var(--gap);font-weight:600;font-size:.9em}.warn{color:var(--warn)}
+.muted{color:var(--muted)}h1 .id{font-size:.45em;font-weight:500;color:var(--muted);vertical-align:middle;margin-left:6px;user-select:all}.gap{color:var(--gap);font-weight:600;font-size:.9em}.warn{color:var(--warn)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}.card p{margin:4px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}li.d1{margin-left:1.2em}li.d2{margin-left:2.4em}
 mark{background:#ffe58f;color:#000}.hit{margin:6px 0;padding:6px 0;border-bottom:1px solid var(--line)}
