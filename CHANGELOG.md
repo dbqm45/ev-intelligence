@@ -3,6 +3,10 @@
 Format: newest version on top ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [SemVer](https://semver.org/)).
 Entries are generated from Conventional Commits by `scripts/release.py` (docs/RELEASING.md).
 
+## [0.1.25] — 2026-12-01
+### Added
+- **domain:** add identifier validator rebuilt from OICP, OCPI and EIPA
+
 ## [0.1.24] — 2026-12-01
 ### Added
 - **product:** add station economics calculator without market data
