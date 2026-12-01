@@ -33,6 +33,7 @@ czytelnikowi.
 | `references/prawo-pl.md` | role i obowiązki według ustawy, OSD, wymagania techniczne, badania i kontrole UDT (art. 29f), EIPA (art. 42), kary i odwołania, punkty w budynkach i garażach wielorodzinnych (art. 11–12c), plany gmin (art. 60–67), rozbieżności z AFIR |
 | `references/afir-mapa.md` | obowiązki AFIR według adresata (państwa, operatorzy, MSP, NAP), cele mocy i TEN-T dla pojazdów lekkich (art. 3, z odstępstwami) i ciężkich (art. 4), relacja z prawem krajowym |
 | `references/usa.md` | USA: NEVI 23 CFR 680 (uptime > 97 % i wyłączenia, płatności i cena, OCPP 2.0.1 / OCPI 2.2.1 / ISO 15118, raporty i API dla stron trzecich, obsługa klienta), NIST Handbook 44 §3.40 (jednostki, paragon, MMQ, tolerancje, Class 5), porównanie z AFIR |
+| `references/ocmf.md` | OCMF (S.A.F.E.): budowa rekordu, pola i tabele wartości, podpis i klucz publiczny, walidator `scripts/ocmf_check.py` (bez weryfikacji podpisu), rozbieżności w specyfikacji |
 | `references/metrologia.md` | MID i MI-003, MessEG § 33, podpisane wartości pomiarowe w OCPP i OCPI, luki (MessEV, Prawo o miarach) |
 
 ## Procedura
@@ -88,4 +89,4 @@ każdej modernizacji. Treść normy PN-EN 62196-3 jest płatna i nieopracowana.
 ## Źródła
 `sources/pl-prawo.yaml` (PL-EMOB, PL-R1316), `sources/eu-afir.yaml` (AFIR art. 2, 3, 4, 5, 20, 25; AFIR-OJ do porównania art. 3–4; AFIR-655),
 `sources/eu-inne.yaml` (MID), `sources/de-prawo.yaml` (DE-MESSEG-33), `sources/oca-ocpp.yaml` (OCA-AN-SMV),
-`sources/evrf-ocpi.yaml` (OCPI230 §10.4.7), `sources/us-prawo.yaml` (US-23CFR680, NIST-HB44; pobrane 2026-11-27). Niedostępne: `sources/niedostepne.yaml`. Pobrane 2026-11-07.
+`sources/evrf-ocpi.yaml` (OCPI230 §10.4.7), `sources/us-prawo.yaml` (US-23CFR680, NIST-HB44; pobrane 2026-11-27), `sources/safe-ocmf.yaml` (OCMF, OCMF-README; pobrane 2026-12-01). Niedostępne: `sources/niedostepne.yaml`. Pobrane 2026-11-07.

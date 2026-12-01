@@ -134,11 +134,12 @@ niezarejestrowane:
     dostep: niezarejestrowana
     temat: "czy i jakie liczniki muszą mieć stacje ładowania w PL (MID art. 3 zostawia to państwom)"
     przywolana_w: [ev-compliance-expert]
-  - dokument: "OCMF (Open Charge Metering Format, S.A.F.E.) i format EDL"
+  - dokument: "Format EDL (podpisane wartości pomiarowe)"
     dostep: niezarejestrowana
     temat: "kodowanie podpisanych wartości pomiarowych"
     przywolana_przez: ["OCA-AN-SMV §2.2.2, §2.2.3", "OCPI230 §10.4.7"]
     przywolana_w: [ev-billing-tariff-expert, ev-compliance-expert]
+    uwaga: "OCMF jest zarejestrowany (`sources/safe-ocmf.yaml`, id `OCMF`); wpis dotyczy już tylko EDL."
   - dokument: "Standard PCI DSS (PCI SSC)"
     dostep: niezarejestrowana
     temat: "bezpieczeństwo danych kart płatniczych; PSD2 jest w rejestrze (`sources/eu-inne.yaml`, id `PSD2`)"

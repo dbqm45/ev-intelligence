@@ -2,7 +2,7 @@
 
 Źródła: dyrektywa MID 2014/32/UE `[MID]`, MessEG § 33 `[DE-MESSEG-33]`, nota aplikacyjna OCA „Signed Meter Values in
 OCPP” v1.0 `[OCA-AN-SMV]`, OCPI 2.3.0 `[OCPI230]`, ustawa o elektromobilności `[PL-EMOB]`. **Niedostępne:** MessEV (w
-tym załącznik 7), wymagania PTB, OCMF, Prawo o miarach (PL) (`sources/niedostepne.yaml`). Zdania **Wniosek** to
+tym załącznik 7), wymagania PTB, Prawo o miarach (PL) (`sources/niedostepne.yaml`). Format OCMF opisuje `ocmf.md`. Zdania **Wniosek** to
 interpretacja, nie opinia prawna.
 
 ## Spis treści
@@ -102,5 +102,5 @@ do weryfikacji przez kierowcę. Szczegóły w skillu `ev-billing-tariff-expert`.
 - Prawo o miarach i przepisy o prawnej kontroli metrologicznej liczników są niezarejestrowane.
 
 ## 7. Czego nie opracowano
-MessEV i wymagania PTB, OCMF (S.A.F.E.), Prawo o miarach, wersja skonsolidowana MID, normy dla liczników
-DC. Wszystko w `sources/niedostepne.yaml`.
+MessEV i wymagania PTB, Prawo o miarach, wersja skonsolidowana MID, normy dla liczników DC. Wszystko w
+`sources/niedostepne.yaml`. OCMF jest zarejestrowany od 2026-12-01 (`ocmf.md`).
