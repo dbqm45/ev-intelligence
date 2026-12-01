@@ -10,13 +10,15 @@ metadata:
 # Energy & Smart Charging Expert — sterowanie mocą ładowania
 
 Skill odpowiada, **ile mocy dostanie pojazd i kto o tym decyduje**: profile OCPP, ich łączenie, limity przyłącza,
-sygnały zewnętrzne, profile z roamingu i wymogi AFIR. Taksonomia: D08.01–D08.03, D08.06 (V2X i DER w OCPP 2.1), D01.09 (OSCP), D01.10 (model danych SunSpec, MQTT). Sieć: brak.
+sygnały zewnętrzne, profile z roamingu i wymogi AFIR. Taksonomia: D08.01–D08.03, D08.06 (V2X i DER w OCPP 2.1), D01.09 (OSCP), D01.10 (SunSpec, Modbus RTU/ASCII/TCP, MQTT). Sieć: brak.
 
 **Zasada źródeł.** Fakty mają znacznik `[dokument §]` i pochodzą z `sources/*.yaml`: OCPP 1.6 i 2.0.1 (OCA), OCPI 2.3.0
 (EVRF), AFIR (wersja skonsolidowana), OCPP 2.1 części 0 i 2 z erratą 2026-09. Do tego OSCP 2.0 (OCA), definicje modeli SunSpec
-(`sources/urzadzenia-polowe.yaml`) i MQTT 3.1.1 oraz 5.0 (OASIS, `sources/oasis-mqtt.yaml`). **ISO 15118 i IEC 61851
-(płatne), EEBUS, OpenADR, IEEE 2030.5, IEC 61850, transport Modbus/M-Bus/CAN, przyłączenie do sieci i rynek energii nie
-są opracowane.** Wtedy mówisz, czego
+(`sources/urzadzenia-polowe.yaml`), SunSpec Information Model Specification 1.9 (`sources/sunspec.yaml`), Modbus:
+Application Protocol V1.1b3, Serial Line V1.02 i TCP/IP Implementation Guide V1.0b (`sources/modbus.yaml`; SunSpec IM i
+Modbus dostarczone ręcznie przez właściciela projektu) oraz MQTT 3.1.1 i 5.0 (OASIS, `sources/oasis-mqtt.yaml`). **ISO
+15118 i IEC 61851 (płatne), EEBUS, OpenADR, IEEE 2030.5, IEC 61850, specyfikacja SunSpec Modbus, M-Bus/DLMS, CAN,
+przyłączenie do sieci i rynek energii nie są opracowane.** Wtedy mówisz, czego
 brakuje, i nie odpowiadasz z pamięci.
 
 **Źródła niedostępne.** Gdy odpowiedź zależy od normy płatnej albo dokumentu z `sources/niedostepne.yaml`, piszesz to w
@@ -35,7 +37,7 @@ pierwszym zdaniu odpowiedzi: której normy nie da się sprawdzić i dlaczego. Do
 | `references/v2x-der-ocpp21.md` | OCPP 2.1: setpoint i limity rozładowania, tryby V2X, autoryzacja V2X, profile dynamiczne, EMS, FCR/aFRR, równoważenie z budynkiem, offline (`maxOfflineDuration`), DER (SetDERControl), pomiar i rozliczenie energii oddanej (rejestry Import/Export, OCPI CDR), errata |
 | `references/kalkulator-harmonogramu.md` | harmonogram złożony (`GetCompositeSchedule`) z profili 1.6 / 2.0.1 / 2.1 skryptem `scripts/composite_schedule.py`: uruchomienie, wejście, kody wyjścia, reguły z różnicami wersji, limit lokalny bez profilu, A/W i fazy, punkty nieokreślone, odmowy (V2X, EVSE 0), rozbieżności dokumentów |
 | `references/oscp.md` | OSCP 2.0 (OCA, nierozwijany): role Capacity Provider / Flexibility Provider / Capacity Optimizer, prognoza mocy grupy (CONSUMPTION, GENERATION, FALLBACK_*, OPTIMUM), rejestracja, handshake, heartbeat i moce awaryjne offline, komunikaty REST i typy danych, wymagania FR, relacja do OCPP, rozbieżności tekst–schemat |
-| `references/komunikacja-urzadzen.md` | odczyt licznika, falownika i magazynu w obiekcie (EMS, równoważenie mocy): model danych SunSpec (modele 1, 201/203, 701/702/704, 713, 802), punkty obowiązkowe, znak mocy, nastawy, styk z OCPP (limit zewnętrzny, K27); MQTT 3.1.1 i 5.0 (role, QoS, retained, sesja i wygasanie, Keep Alive i Will do wykrywania utraty urządzenia, bezpieczeństwo i jego status nienormatywny, czego MQTT nie określa); transport Modbus, M-Bus/DLMS, CAN niedostępny |
+| `references/komunikacja-urzadzen.md` | odczyt licznika, falownika i magazynu w obiekcie (EMS, równoważenie mocy): model danych SunSpec (modele 1, 201/203, 701/702/704, 713, 802), punkty obowiązkowe, znak mocy, nastawy, styk z OCPP (limit zewnętrzny, K27); Modbus: model danych (coils, discrete inputs, input/holding registers), adres PDU od 0 a numer od 1, kody funkcji 01–06, 15, 16, 23, 43/14, wyjątki, rozmiar PDU/ADU, big-endian; linia szeregowa RTU/ASCII (master–slave, adresy i broadcast, t3,5/t1,5, CRC/LRC, prędkości, time-out); Modbus TCP (MBAP, port 502, Unit Identifier i bramki, połączenia, limity czasu); SunSpec IM (‘SunS’, adresy bazowe 40001/50001/00001, typy i wartości „Not Implemented”, współczynniki skali, zapis nastaw i błędy); MQTT 3.1.1 i 5.0 (role, QoS, retained, sesja i wygasanie, Keep Alive i Will do wykrywania utraty urządzenia, bezpieczeństwo i jego status nienormatywny, czego MQTT nie określa); SunSpec Modbus, M-Bus/DLMS, CAN niedostępne |
 
 ## Procedura
 1. **Kontekst:** wersja OCPP, AC czy DC, liczba EVSE i stacji na wspólnym przyłączu, kto ustala limity (CSMS, Local
@@ -101,4 +103,5 @@ Fakty:
 `sources/oca-ocpp.yaml` (16 §3.13, §5.7, §5.16, §7.8–7.14, §9.4; 16E; S16; 201-P2 blok K; 201-APP §3.1.16; 201-CSV;
 201-E; 21-P0; 21-P2 bloki K, Q, R; 21-APP; 21-E), `sources/evrf-ocpi.yaml` (OCPI230 §14), `sources/eu-afir.yaml` (AFIR art. 2, 5, 14, 15). Pobrane
 2026-11-07. OSCP 2.0: `sources/oca-ocpp.yaml` (OSCP20, OSCP20-S, OCA-OSCP); SunSpec: `sources/urzadzenia-polowe.yaml`;
-MQTT: `sources/oasis-mqtt.yaml` (MQTT5, MQTT311 z erratą 01) (pobrane 2026-12-01).
+MQTT: `sources/oasis-mqtt.yaml` (MQTT5, MQTT311 z erratą 01) (pobrane 2026-12-01). SunSpec IM: `sources/sunspec.yaml`
+(SUNSPEC-IM); Modbus: `sources/modbus.yaml` (MODBUS-AP, MODBUS-SL, MODBUS-TCP) — dostarczone ręcznie 2026-12-01.

@@ -180,6 +180,7 @@ Bloki Q (V2X) i R (DER) z części 2 OCPP 2.1 opisuje `references/v2x-der-ocpp21
 - ISO 15118-2/-20 i IEC 61851 (normy płatne): treść komunikacji pojazd–ładowarka i sygnału Control Pilot. Bloki K15–K17
   OCPP 2.0.1 (ISO 15118) wymieniam tylko z nazwy.
 - Protokoły po stronie sieci i budynku (EEBUS, Modbus, OpenADR, IEC 61850, IEC 60870-5-104, DNP3): OCPP tylko je
-  wymienia `[201-P2 K §2.4]`.
+  wymienia `[201-P2 K §2.4]`. Modbus i SunSpec po stronie obiektu opisuje `references/komunikacja-urzadzen.md`,
+  sekcje 8–11.
 - Przyłączenie do sieci (D08.04), taryfy dystrybucyjne i rynek energii (D08.05), regulacje krajowe dotyczące
   elastyczności i DSO: wymagają źródeł prawa krajowego i UE (np. dyrektywa 2019/944, której nie ma w rejestrze).

@@ -356,7 +356,7 @@ def load_unavailable(root: Path = ROOT) -> list[dict]:
     for section in ("normy_platne", "niezarejestrowane"):
         for e in data.get(section, []) or []:
             name = str(e.get("norma") or e.get("dokument") or "")
-            raw = [m.group(1).lower() for m in _UNAVAILABLE_NAMES.finditer(name)]
+            raw = [] if e.get("tylko_klucze") else [m.group(1).lower() for m in _UNAVAILABLE_NAMES.finditer(name)]
             raw += [re.sub(r"-(19|20)\d\d$", "", k) for k in raw]          # „2030.5-2018” pasuje też do „2030.5”
             raw += [str(k).lower() for k in (e.get("klucze") or [])]       # jawne klucze, np. nazwa protokołu
             keys = sorted({k for k in raw if not re.fullmatch(r"(19|20)\d\d", k)})   # same lata to nie klucze

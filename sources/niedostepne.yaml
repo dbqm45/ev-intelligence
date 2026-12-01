@@ -12,7 +12,10 @@
 #   - `zablokowany`: host niedostępny z sieci sesji;
 #   - `licencja_poufna`: dokument dostępny, ale licencja zakazuje ujawniania treści (np. eMIP); nie opracowujemy go.
 # - `klucze` (opcjonalne): dodatkowe słowa do dopasowania pytań, gdy nazwa nie ma numeru normy (np. „emip”).
-# - Gdy uzyskamy dokument: pobranie → wpis w `sources/<wydawca>.yaml` z SHA-256 → usunięcie wpisu stąd.
+# - Gdy uzyskamy dokument: pobranie (albo plik dostarczony ręcznie przez człowieka, pole `dostarczenie: reczne`, zob.
+#   sources/modbus.yaml) → wpis w `sources/<wydawca>.yaml` z SHA-256 → `tools/ev_kb.py index <plik>` → usunięcie wpisu stąd.
+# - `tylko_klucze: true` (opcjonalne): dopasowanie wyłącznie po `klucze`, bez nazw wyciąganych z pola `dokument`
+#   (gdy nazwa zawiera słowo, które dotyczy też dokumentów dostępnych, np. „SunSpec”).
 # - `przywolana_w`: skille, które wymieniają dokument (stan 2026-11-07). Aktualizuj przy zmianach.
 
 updated: 2026-12-01
@@ -182,19 +185,14 @@ niezarejestrowane:
     przywolana_przez: ["201-P2 K §2.4"]
     przywolana_w: [ev-domain-expert, ev-energy-smart-charging-expert]
     uwaga: "www.eebus.org i eebus.org: odmowa proxy sesji (403, 2026-12-01). Warunki pobrania nieustalone."
-  - dokument: "Modbus Application Protocol Specification, Modbus over Serial Line, Modbus Messaging on TCP/IP Implementation Guide (Modbus Organization)"
+  - dokument: "Specyfikacja „SunSpec Modbus” oraz dokumenty, do których odsyła SunSpec Information Model Specification 1.9: PICS, SunSpec Model Data Exchange, pliki SMDX i arkusz modeli (SunSpec Alliance)"
     dostep: zablokowany
-    klucze: [modbus]
-    temat: "D01.10 Modbus RTU/TCP — ramki, kody funkcji, adresowanie rejestrów"
-    przywolana_przez: ["21-P2 R §2.1"]
-    przywolana_w: [ev-energy-smart-charging-expert, ev-domain-expert]
-    uwaga: "Host www.modbus.org dopuszczony w sieci środowiska 2026-12-01, ale strona odrzuca pobieranie automatyczne: HTTP 403 „This request has been blocked by the Web Application Firewall policy.”. Dokument może dostarczyć człowiek ręcznie. Licencji nie sprawdzono."
-  - dokument: "SunSpec Information Model Specification i SunSpec Modbus (dokumenty na sunspec.org)"
-    dostep: zablokowany
-    temat: "mapowanie modeli SunSpec na rejestry Modbus, współczynniki skali, wartości niezaimplementowane"
-    przywolana_przez: ["21-P2 R §2.1"]
+    klucze: [sunspec modbus, smdx, sunspec pics, model data exchange]
+    tylko_klucze: true
+    temat: "dokumenty SunSpec poza SunSpec IM 1.9 (np. wartości „Not Implemented” dla uint64/float64, zmiany względem 1.9)"
+    przywolana_przez: ["21-P2 R §2.1", "SUNSPEC-IM"]
     przywolana_w: [ev-energy-smart-charging-expert]
-    uwaga: "Host sunspec.org dopuszczony w sieci środowiska 2026-12-01, ale strona odrzuca pobieranie automatyczne: HTTP 403, wyzwanie Cloudflare „Just a moment...”. Dokument może dostarczyć człowiek ręcznie. Definicje modeli JSON są w rejestrze (sources/urzadzenia-polowe.yaml)."
+    uwaga: "Host sunspec.org dopuszczony w sieci środowiska 2026-12-01, ale strona odrzuca pobieranie automatyczne: HTTP 403, wyzwanie Cloudflare „Just a moment...”. SunSpec Information Model Specification 1.9 dostarczył ręcznie właściciel projektu 2026-12-01 (sources/sunspec.yaml), definicje modeli JSON są w sources/urzadzenia-polowe.yaml. `tylko_klucze`: nazwa zawiera słowo SunSpec, ale wpis ma pasować tylko do kluczy, żeby pytania o SunSpec IM nie dostawały fałszywej informacji o niedostępności. Modbus (AP V1.1b3, Serial Line V1.02, TCP/IP Implementation Guide V1.0b) dostarczony ręcznie 2026-12-01: sources/modbus.yaml."
   - dokument: "M-Bus (norma CEN, numer nieustalony ze źródła), IEC 62056 DLMS/COSEM, dokumenty DLMS User Association"
     dostep: zablokowany
     klucze: [m-bus, dlms, cosem]
@@ -268,10 +266,10 @@ hosty_zablokowane:
     data: 2026-12-01
   - host: www.modbus.org
     data: 2026-12-01
-    uwaga: "host dopuszczony w sieci środowiska 2026-12-01; strona odrzuca pobieranie automatyczne (HTTP 403, zapora WAF: „This request has been blocked by the Web Application Firewall policy.”); dokumenty tylko ręcznie od człowieka"
+    uwaga: "host dopuszczony w sieci środowiska 2026-12-01; strona odrzuca pobieranie automatyczne (HTTP 403, zapora WAF: „This request has been blocked by the Web Application Firewall policy.”); dokumenty tylko ręcznie od człowieka. Obejście: AP V1.1b3, Serial Line V1.02 i TCP/IP Implementation Guide V1.0b dostarczone ręcznie 2026-12-01 (sources/modbus.yaml)"
   - host: sunspec.org
     data: 2026-12-01
-    uwaga: "host dopuszczony w sieci środowiska 2026-12-01; strona odrzuca pobieranie automatyczne (HTTP 403, wyzwanie Cloudflare „Just a moment...”); dokumenty tylko ręcznie od człowieka"
+    uwaga: "host dopuszczony w sieci środowiska 2026-12-01; strona odrzuca pobieranie automatyczne (HTTP 403, wyzwanie Cloudflare „Just a moment...”); dokumenty tylko ręcznie od człowieka. Obejście: Information Model Specification 1.9 dostarczona ręcznie 2026-12-01 (sources/sunspec.yaml); SunSpec Modbus nadal brak"
   - host: www.sunspec.org
     data: 2026-12-01
   - host: www.oasis-open.org

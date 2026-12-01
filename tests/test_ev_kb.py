@@ -95,6 +95,11 @@ class TestUnavailableNotice(unittest.TestCase):
         self.assertEqual(names("plan na rok 2030"), [])
         self.assertEqual(names("OCPP 2.0.1 K01.FR.50 i AFIR art. 5 ust. 4"), [])
 
+    def test_only_keys_entry_does_not_match_name_words(self):
+        names = lambda q: [m["nazwa"] for m in ev_kb.unavailable_matches(q)]   # noqa: E731
+        self.assertEqual([n for n in names("współczynnik skali SunSpec i rejestry Modbus") if "SunSpec" in n or "Modbus" in n], [])
+        self.assertTrue(any("SunSpec Modbus" in n for n in names("Co mówi specyfikacja SunSpec Modbus o uint64?")))
+
     def test_check_reports_unavailable_norm_as_error(self):
         sources = ev_kb.load_sources()
         r = ev_kb.check_tag("ISO 15118-2 §8.3", sources, Path("/nonexistent"), {})
