@@ -131,6 +131,37 @@ CPO uczy się z tokenu, który eMSP wydał kontrakt, i do niego kieruje CDR `[OC
 - Typowe moduły OCPI dla ról i zmiany ról między 2.2.1 a 2.3.0: skill `ev-ocpi-roaming-expert`
   (`references/wersje-i-role.md`).
 
+### Kto z kim rozmawia (diagram)
+Role z tabeli powyżej i protokoły między nimi. Fakty przy połączeniach: OCPP-J `[J16 §3.1.1]`, płatność kartą poza OCPP
+`[21-P2 C §2.9]`, role i hub OCPI `[OCPI230 §2.3]` `[OCPI230 §2.4]`, Hubject `[OICP23-CPO-INTRO]`, dane do NAP
+`[AFIR art. 20 ust. 2]` `[AFIR-655 art. 2]`, dane do EIPA `[PL-EMOB art. 3 ust. 1 pkt 4]` `[PL-EMOB art. 42 ust. 6]`.
+Połączenie pojazd–stacja opiera się na normach niedostępnych (ISO 15118, IEC 61851): diagram tylko je nazywa.
+
+```diagram-kontekstu
+tytul: "Ekosystem ładowania: role i protokoły"
+wezly:
+  - {id: kierowca, nazwa: "Kierowca", kol: 0, wiersz: 0}
+  - {id: emsp, nazwa: "eMSP (MSP)", kol: 3, wiersz: 0}
+  - {id: pojazd, nazwa: "Pojazd", kol: 0, wiersz: 1, wyszarz: true}
+  - {id: stacja, nazwa: "Stacja ładowania", kol: 1, wiersz: 1}
+  - {id: csms, nazwa: "CSMS = CPO", kol: 2, wiersz: 1}
+  - {id: hub, nazwa: "Hub (OCPI) / Hubject (OICP)", kol: 3, wiersz: 1}
+  - {id: psp, nazwa: "PSP (operator płatności)", kol: 1, wiersz: 2}
+  - {id: nap, nazwa: "NAP (AFIR)", kol: 2, wiersz: 2}
+  - {id: eipa, nazwa: "EIPA (Polska)", kol: 3, wiersz: 2}
+polaczenia:
+  - {od: kierowca, do: emsp, tekst: "umowa z MSP, płatność umowna", zrodla: "[AFIR art. 2 pkt 15]"}
+  - {od: kierowca, do: stacja, tekst: "ładowanie ad hoc bez umowy", zrodla: "[AFIR art. 2 pkt 47]", dx: 30, dy: -28}
+  - {od: pojazd, do: stacja, tekst: "ISO 15118 / IEC 61851 (normy niedostępne)", przerywana: true, dy: -48}
+  - {od: stacja, do: csms, tekst: "OCPP-J (WebSocket)", zrodla: "[J16 §3.1.1]", dy: -48}
+  - {od: stacja, do: psp, tekst: "płatność kartą: terminal ↔ PSP, poza OCPP", zrodla: "[21-P2 C §2.9]", przerywana: true}
+  - {od: csms, do: emsp, tekst: "OCPI bezpośrednio (CPO ↔ eMSP)", zrodla: "[OCPI230 §2.3]", dx: -40, dy: -10}
+  - {od: csms, do: hub, tekst: "OCPI przez hub", zrodla: "[OCPI230 §2.4]", dy: 30}
+  - {od: hub, do: emsp, tekst: "OCPI / OICP", zrodla: "[OICP23-CPO-INTRO]", dx: 20}
+  - {od: csms, do: nap, tekst: "dane statyczne i dynamiczne (do 1 min)", zrodla: "[AFIR art. 20 ust. 2] [AFIR-655 art. 2]", strzalka: true, dx: -120, dy: 10}
+  - {od: csms, do: eipa, tekst: "dostępność i cena do EIPA", zrodla: "[PL-EMOB art. 3 ust. 1 pkt 4] [PL-EMOB art. 42 ust. 6]", strzalka: true, dx: 50, dy: 30}
+```
+
 ## 7. Rozbieżności
 - **Hub w OCPI 2.3.0.** §2.3 wymienia rolę „Roaming Hub”, a enum `Role` w 2.3.0 ma tylko `CPO`, `EMSP`, `NAP`, `NSP`,
   `OTHER`, `SCSP` `[OCPI230 §17.10]`. W 2.2.1 enum miał `HUB` `[OCPI221 §16.6]`. Changelog mówi tylko, że klienci huba

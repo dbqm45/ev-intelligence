@@ -27,6 +27,25 @@ Spis:
 ustalenia chwili wyłączenia zależy od implementacji `[21-P2 E17.FR.02]`. Przy `TxAllowEnergyTransferResumption =
 false` transakcja, która ładowała, wraca w stanie `SuspendedEVSE` albo `EVConnected` `[21-P2 E17.FR.12]`.
 
+### Utrata zasilania i wznowienie (diagram)
+OCPP 2.1 E17 przy `TxResumptionTimeout > 0`; 1.6 i 2.0.1 wznowienia nie opisują. Strona OCPI to **Wniosek** (sekcje 2–3).
+
+```diagram-sekwencji
+tytul: "Przerwana sesja: utrata zasilania i wznowienie (OCPP 2.1 E17)"
+uczestnicy:
+  - {id: stacja, nazwa: "Stacja (OCPP 2.1)"}
+  - {id: csms, nazwa: "CSMS = CPO"}
+  - {id: emsp, nazwa: "eMSP"}
+kroki:
+  - {notka: "W trakcie transakcji stacja trzyma jej stan w pamięci trwałej (co najmniej seqNo, idToken, evse, transactionInfo)", zrodla: "[21-P2 E17.FR.01]"}
+  - {notka: "Utrata zasilania. Czas liczy się od wykrytego wyłączenia; sposób ustalenia tej chwili zależy od implementacji", zrodla: "[21-P2 E17.FR.02]"}
+  - {od: stacja, do: csms, tekst: "restart w limicie: TransactionEventRequest(Updated, triggerReason = TxResumed) — ta sama transakcja", zrodla: "[21-P2 E17.FR.10] [21-P2 E17]"}
+  - {od: stacja, do: csms, tekst: "albo po limicie: TransactionEventRequest(Ended, triggerReason = AbnormalCondition, stoppedReason = PowerLoss lub Reboot)", zrodla: "[21-P2 E17]"}
+  - {notka: "Komunikaty z czasu bez łączności przychodzą z kolejki z offline = true; kompletność sprawdzasz po seqNo i dopiero wtedy rozliczasz (Wniosek)", zrodla: "[201-P2 E13] [201-P2 E §1.3.2]"}
+  - {od: csms, do: emsp, tekst: "PATCH Session: COMPLETED po Ended (Wniosek)", zrodla: "[OCPI230 §9.4.3]"}
+  - {od: csms, do: emsp, tekst: "CDR dopiero z kompletnych danych; wysłany za wcześnie poprawisz już tylko Credit CDR", zrodla: "[OCPI230 §10] [OCPI230 §10.1.1]"}
+```
+
 ## 2. Co dostaje wycena
 - Wartości z `SampledDataCtrlr.TxEndedMeasurands` są próbkowane co `TxEndedInterval` od startu transakcji i wysyłane
   tylko w `TransactionEvent(Ended)` `[201-P2 J §2.1]`. Odczyt końcowy ma kontekst `Transaction.End` („Value taken at end

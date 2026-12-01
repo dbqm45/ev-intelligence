@@ -47,6 +47,8 @@ Spis:
   `[21-P2 C20.FR.04]` `[21-P2 C20.FR.05]`.
 
 ## 4. Rozliczenie, paragon, odrzucenie (C21, C22)
+- Przebieg C21: po `TransactionEventRequest(Ended)` z `costDetails` stacja pokazuje kierowcy koszt i zleca terminalowi
+  rozliczenie kwoty `costDetails.totalCost` `[21-P2 C21]`.
 - `PaymentCtrlr.SettlementByCSMS` brak albo `false`: stacja SHALL rozliczyć całkowity koszt przez terminal
   `[21-P2 C21.FR.01]`, potem wysyła `NotifySettlementRequest` ze statusem, kwotą, czasem, `transactionId` i `pspRef`
   `[21-P2 C21.FR.02]`.
@@ -58,6 +60,33 @@ Spis:
   PSP), `Failed` (po ostatniej nieudanej próbie z powodu łączności) `[21-P2 §3.76]`.
 - `Rejected` i `Failed` stacja zgłasza bez danych paragonu `[21-P2 C22.FR.01]` `[21-P2 C22.FR.02]`. OCPP nie
   przewiduje ponowienia: CSO „can try to capture the amount” u PSP, podając `PspRef` `[21-P2 C22]`.
+
+### Przebieg w skrócie (diagram)
+Wariant: terminal zintegrowany, `AuthorizeDirectPayment = true`, rozliczenie przez terminal, paragon z CSMS
+(`ReceiptByCSMS = true`). Komunikacja terminal ↔ PSP i terminal ↔ stacja jest poza OCPP `[21-P2 C18.FR.02]`.
+
+```diagram-sekwencji
+tytul: "Płatność ad hoc kartą: terminal w stacji (OCPP 2.1)"
+uczestnicy:
+  - {id: psp, nazwa: "PSP (operator płatności)"}
+  - {id: term, nazwa: "Terminal płatniczy"}
+  - {id: stacja, nazwa: "Stacja (OCPP 2.1)"}
+  - {id: csms, nazwa: "CSMS"}
+kroki:
+  - {od: stacja, do: term, tekst: "zarezerwuj kwotę PaymentCtrlr.AuthorizationAmount", zrodla: "[21-P2 C18.FR.01]"}
+  - {od: term, do: psp, tekst: "autoryzacja karty (poza OCPP)", zrodla: "[21-P2 C18.FR.02]"}
+  - {od: psp, do: term, tekst: "zgoda i referencja płatności PspRef", zrodla: "[21-P2 C18]"}
+  - {od: stacja, do: csms, tekst: "AuthorizeRequest(idToken = PspRef, type = DirectPayment, dane karty w additionalInfo)", zrodla: "[21-P2 C18.FR.04]"}
+  - {od: csms, do: stacja, tekst: "AuthorizeResponse(Accepted, opcjonalnie inna taryfa); odmowa → stacja zwalnia kwotę", zrodla: "[21-P2 C18.FR.04] [21-P2 C18.FR.07]"}
+  - {od: stacja, do: csms, tekst: "TransactionEventRequest(Started, DirectPayment, transactionLimit.maxCost = kwota autoryzacji)", zrodla: "[21-P2 C18.FR.06]"}
+  - {od: stacja, do: csms, tekst: "TransactionEventRequest(Ended, costDetails)", zrodla: "[21-P2 C21]"}
+  - {od: stacja, do: term, tekst: "rozlicz całkowity koszt", zrodla: "[21-P2 C21.FR.01]"}
+  - {od: term, do: psp, tekst: "rozliczenie (poza OCPP)", zrodla: "[21-P2 C18.FR.02]"}
+  - {od: stacja, do: csms, tekst: "NotifySettlementRequest(Settled, kwota, czas, transactionId, pspRef)", zrodla: "[21-P2 C21.FR.02]"}
+  - {od: csms, do: stacja, tekst: "NotifySettlementResponse(receiptUrl)", zrodla: "[21-P2 C21.FR.03]"}
+  - {notka: "Rejected albo Failed: NotifySettlement bez paragonu; OCPP nie przewiduje ponowienia — CSO może próbować pobrać kwotę u PSP z PspRef", zrodla: "[21-P2 C22.FR.01] [21-P2 C22.FR.02] [21-P2 C22]"}
+  - {notka: "Sesja bez kosztu (koniec przed startem albo brak podłączenia na czas): zwolnienie kwoty i NotifySettlement ze statusem Canceled", zrodla: "[21-P2 C19.FR.01] [21-P2 C19.FR.02] [21-P2 C20.FR.05]"}
+```
 
 ## 5. Zwiększanie kwoty autoryzacji (C23)
 - Gdy istnieje `PaymentCtrlr.IncrementalAuthorizationAmount > 0`, stacja SHALL poprosić terminal o zwiększenie, gdy

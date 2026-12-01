@@ -100,3 +100,7 @@ Diagram piszesz w pliku z treścią jako blok ` ```diagram-sekwencji ` (YAML): `
 `ev_kb check` sprawdza jak resztę pliku. Diagram nie wnosi nowych faktów: każdy krok ma pokrycie w tekście tego samego pliku,
 a przypisania, których źródło nie narzuca, oznaczasz w tekście kroku słowem „Wniosek”. Przeglądarka
 (`tools/render_site.py`) rysuje blok jako SVG; na GitHubie widać go jako tekst.
+
+Diagram kontekstu (kto z kim rozmawia) to blok ` ```diagram-kontekstu `: `wezly` (`id`, `nazwa`, `kol`, `wiersz`,
+opcjonalnie `wyszarz` dla elementu opisanego tylko z nazwy, np. przy normie niedostępnej) i `polaczenia` (`od`, `do`,
+`tekst`, `zrodla`, opcjonalnie `strzalka`, `przerywana`, `dx`/`dy` do przesunięcia podpisu). Zasady źródeł jak wyżej.

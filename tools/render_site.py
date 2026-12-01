@@ -192,6 +192,61 @@ def render_sequence(src: str, linker: Linker) -> str:
             + "</svg></div></figure>")
 
 
+CX_COL, CX_ROW, CX_W, CX_H = 340, 230, 200, 56
+
+
+def render_context(src: str, linker: Linker) -> str:
+    """Diagram kontekstu: węzły na siatce (kol, wiersz) i podpisane połączenia ze znacznikami źródeł."""
+    try:
+        spec = yaml.safe_load(src) or {}
+        nodes = {str(n["id"]): n for n in spec["wezly"]}
+        edges = spec.get("polaczenia", [])
+    except Exception as exc:
+        return f'<p class="gap">Diagram nieczytelny: {html.escape(str(exc))}</p><pre><code>{html.escape(src)}</code></pre>'
+    pos = {k: (40 + CX_COL * float(n["kol"]) + CX_W / 2, 30 + CX_ROW * float(n["wiersz"]) + CX_H / 2) for k, n in nodes.items()}
+    width = 80 + CX_COL * (max(float(n["kol"]) for n in nodes.values())) + CX_W
+    height = 60 + CX_ROW * (max(float(n["wiersz"]) for n in nodes.values())) + CX_H
+
+    def border(x1, y1, x2, y2):                  # punkt na krawędzi prostokąta węzła (x1, y1) w stronę (x2, y2)
+        dx, dy = x2 - x1, y2 - y1
+        if dx == 0 and dy == 0:
+            return x1, y1
+        s = min((CX_W / 2 + 6) / abs(dx) if dx else 1e9, (CX_H / 2 + 6) / abs(dy) if dy else 1e9)
+        return x1 + dx * s, y1 + dy * s
+
+    lines, labels = [], []
+    for e in edges:
+        (x1, y1), (x2, y2) = pos[str(e["od"])], pos[str(e["do"])]
+        ax, ay = border(x1, y1, x2, y2)
+        bx, by = border(x2, y2, x1, y1)
+        cls = "cx-edge dashed" if e.get("przerywana") else "cx-edge"
+        lines.append(f'<line class="{cls}" x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}"/>')
+        if e.get("strzalka"):
+            import math
+            ang = math.atan2(by - ay, bx - ax)
+            pts = [(bx, by), (bx - 11 * math.cos(ang - .45), by - 11 * math.sin(ang - .45)), (bx - 11 * math.cos(ang + .45), by - 11 * math.sin(ang + .45))]
+            lines.append('<path class="cx-head" d="M' + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + ' Z"/>')
+        mx, my = (ax + bx) / 2 + float(e.get("dx", 0)), (ay + by) / 2 + float(e.get("dy", 0))
+        tl = _wrap(str(e["tekst"]), 190, 6.6)
+        chips, ch = _chips(str(e.get("zrodla", "")), mx - 95, my + 6 + 15 * len(tl) - 8, linker, 190)
+        bh = 10 + 15 * len(tl) + (ch + 6 if ch else 0)
+        labels.append(f'<rect class="cx-lbl" x="{mx - 101:.1f}" y="{my - 14:.1f}" width="202" height="{bh:.1f}" rx="7"/>'
+                      + "".join(f'<text class="cx-lblt" x="{mx:.1f}" y="{my + 15 * k:.1f}">{html.escape(l)}</text>' for k, l in enumerate(tl))
+                      + chips)
+    boxes = []
+    for k, n in nodes.items():
+        x, y = pos[k]
+        cls = "cx-node muted-node" if n.get("wyszarz") else "cx-node"
+        boxes.append(f'<rect class="{cls}" x="{x - CX_W / 2:.1f}" y="{y - CX_H / 2:.1f}" width="{CX_W}" height="{CX_H}" rx="12"/>')
+        nl = _wrap(str(n["nazwa"]), CX_W - 20, 7.4)
+        y0 = y + 5 - 8 * (len(nl) - 1)
+        boxes += [f'<text class="cx-nodet" x="{x:.1f}" y="{y0 + 16 * i:.1f}">{html.escape(l)}</text>' for i, l in enumerate(nl)]
+    title = html.escape(str(spec.get("tytul", "Diagram kontekstu")))
+    return (f'<figure class="seq"><figcaption>{title}</figcaption><div class="seqwrap"><svg viewBox="0 0 {width:.0f} {height:.0f}" '
+            f'width="{width:.0f}" role="img" aria-label="{title}" xmlns="http://www.w3.org/2000/svg">' + "".join(lines) + "".join(boxes)
+            + "".join(labels) + "</svg></div></figure>")
+
+
 def md_to_html(text: str, linker: Linker, skill: str) -> str:
     lines = text.splitlines()
     out: list[str] = []
@@ -212,6 +267,8 @@ def md_to_html(text: str, linker: Linker, skill: str) -> str:
                 j += 1
             if ln.strip() == "```diagram-sekwencji":
                 out.append(render_sequence("\n".join(lines[i + 1:j]), linker))
+            elif ln.strip() == "```diagram-kontekstu":
+                out.append(render_context("\n".join(lines[i + 1:j]), linker))
             else:
                 out.append("<pre><code>" + html.escape("\n".join(lines[i + 1:j])) + "</code></pre>")
             i = j + 1
@@ -763,6 +820,9 @@ mark{background:rgba(94,224,198,.25);color:#fff;border-radius:3px}
 .sq-chip{fill:rgba(143,184,255,.10);stroke:rgba(143,184,255,.25)}.sq-chipt{fill:#9fd4ff;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace}
 a:hover .sq-chip{fill:rgba(143,184,255,.2)}.sq-note{fill:rgba(242,196,107,.07);stroke:rgba(242,196,107,.28)}.sq-notet{fill:#e9d6a8;font:500 12.5px ui-sans-serif,system-ui,sans-serif}
 .sq-bad{fill:var(--gap);font:500 11px ui-monospace,monospace}
+.cx-node{fill:var(--raise);stroke:rgba(94,224,198,.4)}.cx-node.muted-node{stroke:rgba(255,255,255,.18);stroke-dasharray:4 4}.cx-nodet{fill:var(--fg);font:600 13.5px ui-sans-serif,system-ui,sans-serif;text-anchor:middle}
+.cx-edge{stroke:rgba(94,224,198,.55);stroke-width:1.6}.cx-edge.dashed{stroke:rgba(255,255,255,.28);stroke-dasharray:5 5}.cx-head{fill:rgba(94,224,198,.8)}
+.cx-lbl{fill:#12161c;stroke:var(--line2)}.cx-lblt{fill:#d7dde4;font:500 12px ui-sans-serif,system-ui,sans-serif;text-anchor:middle}
 article code,article a,.pane a,.props a{overflow-wrap:anywhere}.cols>article,.cols>aside{overflow-wrap:break-word}
 @media (max-width:760px){a.tag{white-space:normal}}
 """

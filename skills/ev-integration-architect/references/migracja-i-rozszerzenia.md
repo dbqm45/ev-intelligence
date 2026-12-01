@@ -208,6 +208,30 @@ w 2.0.1, `CpoName` w 1.6-J) to **Wniosek**.
    QR/NFC i oznakowanie `[OCA-WP-MIG §3.3]`.
 10. Uzgodnienie transakcji i CDR z okresu przełączenia ze starym CSO.
 
+### Przebieg migracji stacji 2.0.1 (diagram)
+Kolejność z listy kontrolnej powyżej (**Wniosek**); fakty przy krokach z §7–10.
+
+```diagram-sekwencji
+tytul: "Migracja stacji OCPP 2.0.1 do nowego CSMS i platformy OCPI"
+uczestnicy:
+  - {id: stary, nazwa: "Stary CSMS"}
+  - {id: stacja, nazwa: "Stacja (OCPP 2.0.1)"}
+  - {id: nowy, nazwa: "Nowy CSMS = CPO"}
+  - {id: partner, nazwa: "Partner OCPI (eMSP, hub)"}
+kroki:
+  - {notka: "Przygotowanie (Wniosek): koniec rezerwacji i zdalnych startów, Inoperative, pusta kolejka transakcji", zrodla: "[201-P2 B10.FR.05]"}
+  - {od: stary, do: stacja, tekst: "SetNetworkProfile(wolny slot, ocppCsmsUrl nowego CSMS bez identyfikatora stacji)", zrodla: "[201-P2 B09.FR.01] [201-P2 §2.35 NetworkConnectionProfileType]"}
+  - {od: stary, do: stacja, tekst: "SetVariables(NetworkConfigurationPriority: nowy slot pierwszy) → Accepted albo RebootRequired", zrodla: "[201-P2 B10.FR.01]"}
+  - {od: stary, do: stacja, tekst: "Reset OnIdle — stacja czeka na koniec trwających transakcji", zrodla: "[201-P2 B10]"}
+  - {od: stacja, do: nowy, tekst: "połączenie: URL ze slotu + SecurityCtrlr.Identity; to samo hasło (wspólne dla slotów)", zrodla: "[201-P2 §2.35 NetworkConnectionProfileType] [OCA-WP-MIG §5.1]"}
+  - {od: nowy, do: stacja, tekst: "ChangeAvailability(Operative) — Inoperative ustawione przed resetem wraca po restarcie", zrodla: "[201-P2 B11.FR.02]"}
+  - {od: nowy, do: stacja, tekst: "SetVariables(BasicAuthPassword) — stacja łączy się z nowym hasłem, stare przestaje działać", zrodla: "[201-P2 A01] [201-P2 A01.FR.03]"}
+  - {notka: "Połączenie z wyższym profilem bezpieczeństwa usuwa sloty z niższym — droga powrotu do starego CSMS znika", zrodla: "[201-P2 A05.FR.06]"}
+  - {od: nowy, do: partner, tekst: "credentials: token A poza OCPI, GET versions, POST z tokenem B, odpowiedź z tokenem C", zrodla: "[OCPI230 §7.1.1]"}
+  - {od: nowy, do: partner, tekst: "publikacja Locations; Location.id i EVSE.uid stałe w ramach platformy", zrodla: "[OCPI230 §8.3.1] [OCPI230 §8.3.2]"}
+  - {notka: "Stara platforma wycofuje EVSE statusem REMOVED (lokalizacji i EVSE się nie usuwa)", zrodla: "[OCPI230 §8.1]"}
+```
+
 ## 12. Migracja: czego źródła nie określają
 - Klucza konfiguracji z adresem CSMS w 1.6: nie ma go ani w rdzeniu, ani w białej księdze bezpieczeństwa.
 - Komunikatu usuwającego profil sieci w 2.0.1. W B09/B10 nie ma takiego komunikatu, a biała księga mówi tylko, że slot

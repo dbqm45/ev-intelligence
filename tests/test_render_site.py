@@ -71,6 +71,15 @@ class TestRenderSite(unittest.TestCase):
         bad = rs.md_to_html("```diagram-sekwencji\nuczestnicy: [\n```\n", lk, "ev-x")
         self.assertIn("Diagram nieczytelny", bad)
 
+    def test_context_diagram(self):
+        lk = rs.Linker({"OCPI230": type("S", (), {"title": "OCPI"})()}, {"ev-x": ["SKILL.md"]})
+        src = ("wezly:\n  - {id: a, nazwa: A, kol: 0, wiersz: 0}\n  - {id: b, nazwa: B, kol: 1, wiersz: 0}\n"
+               "polaczenia:\n  - {od: a, do: b, tekst: X, zrodla: \"[OCPI230 §2.3]\", strzalka: true}\n")
+        h = rs.md_to_html("```diagram-kontekstu\n" + src + "```\n", lk, "ev-x")
+        self.assertIn("<svg", h)
+        self.assertIn('href="#zrodlo--OCPI230"', h)
+        self.assertIn("cx-head", h)
+
     def test_repo_diagrams_cite_registered_sources(self):
         page = rs.render(self.data)
         self.assertIn('<figure class="seq">', page)
