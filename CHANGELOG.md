@@ -3,6 +3,10 @@
 Format: newest version on top ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [SemVer](https://semver.org/)).
 Entries are generated from Conventional Commits by `scripts/release.py` (docs/RELEASING.md).
 
+## [0.1.29] — 2026-12-01
+### Added
+- **kb:** show category names instead of taxonomy IDs in the browser
+
 ## [0.1.28] — 2026-12-01
 ### Added
 - **kb:** rebuild knowledge browser as a three-pane layout with category notes
