@@ -106,6 +106,8 @@ Wynik: `site/ev-intelligence.html` (katalog poza gitem). Otwierasz go w przeglą
   dokument źródłowy. Znaczniki `[ID §…]` i odwołania do plików są linkami.
 - **Prawy panel — kontekst:** linki zwrotne (które pliki odsyłają do tej notatki), dokumenty źródłowe z liczbą cytowań,
   luki w kategorii.
+- **Diagramy sekwencji** w plikach z treścią (np. `sesja-ocpp-ocpi.md` w skillu integracji): kroki z numerami, a przy
+  każdej strzałce chipy źródeł prowadzące do dokumentu.
 - **Mapa pokrycia, graf zależności i wyszukiwanie** w treści wszystkich skilli. Graf i wyszukiwanie wymagają JavaScript;
   reszta działa także w podglądzie pliku bez skryptów.
 

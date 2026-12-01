@@ -24,6 +24,31 @@ Spis:
 9. Lista kontrolna przeglądu
 10. Czego źródła nie określają
 
+## Przebieg w skrócie (diagram)
+Typowy przebieg dla stacji OCPP 2.0.1 i tokenu RFID sprawdzanego w czasie rzeczywistym. Kroki i znaczniki pochodzą z sekcji
+2 i 4. Przypisanie zdarzeń OCPP do statusów Session to **Wniosek** (sekcja 4): OCPI nie wiąże statusów z komunikatami OCPP.
+
+```diagram-sekwencji
+tytul: "Sesja: OCPP 2.0.1 → Session OCPI → CDR"
+uczestnicy:
+  - {id: stacja, nazwa: "Stacja (OCPP 2.0.1)"}
+  - {id: csms, nazwa: "CSMS = CPO"}
+  - {id: emsp, nazwa: "eMSP"}
+kroki:
+  - {od: stacja, do: csms, tekst: "AuthorizeRequest(idToken)", zrodla: "[201-P2 C01.FR.02]"}
+  - {od: csms, do: emsp, tekst: "POST tokens/{uid}/authorize — gdy whitelist wymaga zapytania", zrodla: "[OCPI230 §12.2.2.2] [OCPI230 §12.4.5]"}
+  - {od: emsp, do: csms, tekst: "AuthorizationInfo (allowed, authorization_reference)", zrodla: "[OCPI230 §12.3.1]"}
+  - {od: csms, do: stacja, tekst: "AuthorizeResponse(idTokenInfo)", zrodla: "[201-P2 C01.FR.02]"}
+  - {od: stacja, do: csms, tekst: "TransactionEventRequest(Started, idToken, seqNo)", zrodla: "[201-P2 §1.60.1]"}
+  - {notka: "CSMS MUST sprawdzić idToken także tutaj (stacja mogła autoryzować lokalnie)", zrodla: "[201-P2 E05.FR.01]"}
+  - {od: csms, do: emsp, tekst: "PUT Session: ACTIVE, start_date_time = czas ze stacji (Wniosek)", zrodla: "[OCPI230 §9.1.1] [OCPI230 §9.4.3]"}
+  - {od: stacja, do: csms, tekst: "TransactionEventRequest(Updated, meterValue)", zrodla: "[201-P2 §1.60.1]"}
+  - {od: csms, do: emsp, tekst: "PATCH Session: kwh, charging_periods (dopisywane), last_updated", zrodla: "[OCPI230 §9.2.2.3]"}
+  - {od: stacja, do: csms, tekst: "TransactionEventRequest(Ended, stoppedReason)", zrodla: "[201-P2 §1.60.1]"}
+  - {od: csms, do: emsp, tekst: "PATCH Session: COMPLETED, end_date_time, końcowe kwh (Wniosek)", zrodla: "[OCPI230 §9.4.3] [OCPI230 §9.3.1]"}
+  - {od: csms, do: emsp, tekst: "CDR po zakończeniu sesji; potem bez zmian, korekta tylko przez Credit CDR", zrodla: "[OCPI230 §10] [OCPI230 §10.1.1]"}
+```
+
 ## 1. Trzy obiekty i ich identyfikatory
 | Obiekt | Kto tworzy | Identyfikator | Źródło |
 |---|---|---|---|

@@ -93,3 +93,10 @@ Wyniki: `docs/evals/<data>-<model>-<label>.jsonl` i `.md`.
 - Bramka bez modelu sprawdza formę, cytaty i routing słów kluczowych, **nie poprawność merytoryczną**. Tę mierzy dopiero
   ewaluacja na modelu i testy wiedzy.
 - Routing w bramce to dopasowanie słów (`ev_kb route`), a nie wybór skilla przez model.
+
+## Diagramy sekwencji
+Diagram piszesz w pliku z treścią jako blok ` ```diagram-sekwencji ` (YAML): `tytul`, `uczestnicy` (`id`, `nazwa`) i
+`kroki` — strzałka `{od, do, tekst, zrodla}` albo notka `{notka, zrodla}`. W `zrodla` wpisujesz znaczniki `[ID §…]`, które
+`ev_kb check` sprawdza jak resztę pliku. Diagram nie wnosi nowych faktów: każdy krok ma pokrycie w tekście tego samego pliku,
+a przypisania, których źródło nie narzuca, oznaczasz w tekście kroku słowem „Wniosek”. Przeglądarka
+(`tools/render_site.py`) rysuje blok jako SVG; na GitHubie widać go jako tekst.

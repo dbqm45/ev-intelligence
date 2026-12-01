@@ -105,6 +105,93 @@ class Linker:
         return label
 
 
+# ───────────────────────────── diagram sekwencji (blok ```diagram-sekwencji w Markdown) ─────────────────────────────
+# Diagram jest tekstem w pliku z treścią, więc `ev_kb check` sprawdza jego znaczniki jak resztę. Tu rysujemy go jako SVG.
+
+SQ_COL, SQ_PAD, SQ_HEAD = 290, 24, 46
+_TAG_RE = re.compile(r"\[([A-Z0-9][\w.-]*)((?: [^\]]+)?)\]")
+
+
+def _wrap(text: str, width_px: float, char_px: float = 7.1) -> list[str]:
+    n = max(12, int(width_px / char_px))
+    out, cur = [], ""
+    for w in text.split():
+        if cur and len(cur) + 1 + len(w) > n:
+            out.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    return out + ([cur] if cur else [])
+
+
+def _chips(src: str, x: float, y: float, linker: Linker, max_w: float) -> tuple[str, float]:
+    """Chipy znaczników źródeł; zwraca SVG i wysokość."""
+    parts, cx, cy = [], x, y
+    for m in _TAG_RE.finditer(src or ""):
+        tag = (m.group(1) + m.group(2)).strip()
+        w = len(tag) * 6.7 + 14
+        if cx + w > x + max_w and cx > x:
+            cx, cy = x, cy + 22
+        label = html.escape(tag)
+        if m.group(1) in linker.sources:
+            parts.append(f'<a href="#zrodlo--{html.escape(m.group(1))}"><title>{html.escape(linker.sources[m.group(1)].title)}</title>'
+                         f'<rect class="sq-chip" x="{cx:.1f}" y="{cy:.1f}" width="{w:.1f}" height="18" rx="5"/>'
+                         f'<text class="sq-chipt" x="{cx + 7:.1f}" y="{cy + 13:.1f}">{label}</text></a>')
+        else:
+            parts.append(f'<text class="sq-bad" x="{cx:.1f}" y="{cy + 13:.1f}">{label} (brak w rejestrze)</text>')
+        cx += w + 6
+    return "".join(parts), (cy - y + 18) if parts else 0
+
+
+def render_sequence(src: str, linker: Linker) -> str:
+    try:
+        spec = yaml.safe_load(src) or {}
+        people = [(str(u["id"]), str(u["nazwa"])) for u in spec["uczestnicy"]]
+        steps = spec["kroki"]
+    except Exception as exc:                       # zły blok: pokaż tekst i błąd, nie przerywaj strony
+        return f'<p class="gap">Diagram nieczytelny: {html.escape(str(exc))}</p><pre><code>{html.escape(src)}</code></pre>'
+    xs = {pid: SQ_PAD + SQ_COL * i + SQ_COL / 2 for i, (pid, _) in enumerate(people)}
+    width = SQ_PAD * 2 + SQ_COL * len(people)
+    body, y, n = [], SQ_HEAD + 34, 0
+    for st in steps:
+        if "notka" in st:
+            lines = _wrap(str(st["notka"]), width - 2 * SQ_PAD - 28)
+            chips, ch = _chips(str(st.get("zrodla", "")), SQ_PAD + 14, y + 12 + 18 * len(lines), linker, width - 2 * SQ_PAD - 28)
+            h = 16 + 18 * len(lines) + (ch + 8 if ch else 0)
+            body.append(f'<rect class="sq-note" x="{SQ_PAD}" y="{y}" width="{width - 2 * SQ_PAD}" height="{h}" rx="8"/>')
+            body += [f'<text class="sq-notet" x="{SQ_PAD + 14}" y="{y + 20 + 18 * k}">{html.escape(l)}</text>' for k, l in enumerate(lines)]
+            body.append(chips)
+            y += h + 18
+            continue
+        n += 1
+        x1, x2 = xs[str(st["od"])], xs[str(st["do"])]
+        left, span = min(x1, x2), abs(x2 - x1)
+        lines = _wrap(str(st["tekst"]), span - 40)
+        ty = y
+        body.append(f'<circle class="sq-num" cx="{left + 14}" cy="{ty + 2}" r="10"/><text class="sq-numt" x="{left + 14}" y="{ty + 6}">{n}</text>')
+        body += [f'<text class="sq-txt" x="{left + 30}" y="{ty + 7 + 18 * k}">{html.escape(l)}</text>' for k, l in enumerate(lines)]
+        ay = ty + 18 * len(lines) + 4
+        d = 1 if x2 > x1 else -1
+        body.append(f'<line class="sq-arrow" x1="{x1 + 6 * d}" y1="{ay}" x2="{x2 - 9 * d}" y2="{ay}"/>'
+                    f'<path class="sq-head" d="M{x2 - 2 * d} {ay} L{x2 - 12 * d} {ay - 5} L{x2 - 12 * d} {ay + 5} Z"/>')
+        chips, ch = _chips(str(st.get("zrodla", "")), left + 30, ay + 8, linker, span - 40)
+        body.append(chips)
+        y = ay + 8 + ch + 22
+    bottom = y + 6                                  # nazwy uczestników także na dole (długie diagramy)
+    height = bottom + SQ_HEAD + 6
+    heads = []
+    for pid, name in people:
+        x = xs[pid]
+        heads.append(f'<line class="sq-life" x1="{x}" y1="{SQ_HEAD + 8}" x2="{x}" y2="{bottom}"/>')
+        for by in (4, bottom):
+            heads.append(f'<rect class="sq-box" x="{x - SQ_COL / 2 + 18}" y="{by}" width="{SQ_COL - 36}" height="{SQ_HEAD}" rx="10"/>'
+                         f'<text class="sq-boxt" x="{x}" y="{by + SQ_HEAD / 2 + 5}">{html.escape(name)}</text>')
+    title = html.escape(str(spec.get("tytul", "Diagram sekwencji")))
+    return (f'<figure class="seq"><figcaption>{title}</figcaption><div class="seqwrap"><svg viewBox="0 0 {width:.0f} {height:.0f}" '
+            f'width="{width:.0f}" role="img" aria-label="{title}" xmlns="http://www.w3.org/2000/svg">' + "".join(heads) + "".join(body)
+            + "</svg></div></figure>")
+
+
 def md_to_html(text: str, linker: Linker, skill: str) -> str:
     lines = text.splitlines()
     out: list[str] = []
@@ -123,7 +210,10 @@ def md_to_html(text: str, linker: Linker, skill: str) -> str:
             j = i + 1
             while j < len(lines) and not lines[j].startswith("```"):
                 j += 1
-            out.append("<pre><code>" + html.escape("\n".join(lines[i + 1:j])) + "</code></pre>")
+            if ln.strip() == "```diagram-sekwencji":
+                out.append(render_sequence("\n".join(lines[i + 1:j]), linker))
+            else:
+                out.append("<pre><code>" + html.escape("\n".join(lines[i + 1:j])) + "</code></pre>")
             i = j + 1
             continue
         m = re.match(r"^(#{1,6})\s+(.*)$", ln)
@@ -663,6 +753,18 @@ mark{background:rgba(94,224,198,.25);color:#fff;border-radius:3px}
 ::selection{background:rgba(94,224,198,.28)}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.09);border-radius:10px;border:2px solid var(--bg)}
+
+/* diagram sekwencji */
+.seq{margin:18px 0 26px}.seq figcaption{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.seqwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 10px}.seqwrap svg{display:block;min-width:720px;max-width:100%;height:auto}
+.sq-box{fill:var(--raise);stroke:rgba(94,224,198,.35);stroke-width:1}.sq-boxt{fill:var(--fg);font:600 13.5px ui-sans-serif,system-ui,sans-serif;text-anchor:middle}
+.sq-life{stroke:rgba(255,255,255,.12);stroke-width:1;stroke-dasharray:4 5}.sq-arrow{stroke:var(--accent);stroke-width:1.6}.sq-head{fill:var(--accent)}
+.sq-txt{fill:#dfe4ea;font:500 13px ui-sans-serif,system-ui,sans-serif}.sq-num{fill:var(--accent-dim);stroke:rgba(94,224,198,.5)}.sq-numt{fill:var(--accent);font:700 11px ui-sans-serif,system-ui,sans-serif;text-anchor:middle}
+.sq-chip{fill:rgba(143,184,255,.10);stroke:rgba(143,184,255,.25)}.sq-chipt{fill:#9fd4ff;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace}
+a:hover .sq-chip{fill:rgba(143,184,255,.2)}.sq-note{fill:rgba(242,196,107,.07);stroke:rgba(242,196,107,.28)}.sq-notet{fill:#e9d6a8;font:500 12.5px ui-sans-serif,system-ui,sans-serif}
+.sq-bad{fill:var(--gap);font:500 11px ui-monospace,monospace}
+article code,article a,.pane a,.props a{overflow-wrap:anywhere}.cols>article,.cols>aside{overflow-wrap:break-word}
+@media (max-width:760px){a.tag{white-space:normal}}
 """
 
 

@@ -60,6 +60,22 @@ class TestRenderSite(unittest.TestCase):
         self.assertTrue(f["backlinks"])
         self.assertTrue(all(isinstance(t, str) for d in self.data["domains"] for s in d["subdomains"] for t in s["topics"]))
 
+    def test_sequence_diagram(self):
+        lk = rs.Linker({"OCPI230": type("S", (), {"title": "OCPI"})()}, {"ev-x": ["SKILL.md"]})
+        src = ("tytul: T\nuczestnicy:\n  - {id: a, nazwa: A}\n  - {id: b, nazwa: B}\nkroki:\n"
+               "  - {od: a, do: b, tekst: X, zrodla: \"[OCPI230 §9.1.1] [NIEMA §1]\"}\n  - {notka: N, zrodla: \"[OCPI230 §10]\"}\n")
+        h = rs.md_to_html("```diagram-sekwencji\n" + src + "```\n", lk, "ev-x")
+        self.assertIn("<svg", h)
+        self.assertEqual(h.count('href="#zrodlo--OCPI230"'), 2)
+        self.assertIn("brak w rejestrze", h)                       # znacznik spoza rejestru widać od razu
+        bad = rs.md_to_html("```diagram-sekwencji\nuczestnicy: [\n```\n", lk, "ev-x")
+        self.assertIn("Diagram nieczytelny", bad)
+
+    def test_repo_diagrams_cite_registered_sources(self):
+        page = rs.render(self.data)
+        self.assertIn('<figure class="seq">', page)
+        self.assertNotIn("brak w rejestrze", page)
+
     def test_content_is_static_html(self):
         """Treść jest w HTML, nie w JavaScript: podgląd pliku bez skryptów też ją pokazuje."""
         page = rs.render(self.data)
