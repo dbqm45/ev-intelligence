@@ -205,6 +205,19 @@ niezarejestrowane:
     temat: "D01.10 CAN w urządzeniach DC"
     przywolana_w: [ev-energy-smart-charging-expert]
     uwaga: "www.iso.org i www.can-cia.org odrzucone (403, 2026-12-01); warunki CiA niesprawdzone."
+  - dokument: "Prawo energetyczne (przepisy o świadectwach kwalifikacyjnych) i rozporządzenie w sprawie kwalifikacji osób zajmujących się eksploatacją urządzeń, przepisy BHP przy urządzeniach energetycznych"
+    dostep: niezarejestrowana
+    klucze: [świadectwo kwalifikacyjne, świadectwa kwalifikacyjne, uprawnienia sep]
+    temat: "D07.04 kto może serwisować stację: grupy i zakres uprawnień, egzamin, BHP"
+    przywolana_przez: ["PL-R1316 § 14"]
+    przywolana_w: [ev-charging-operations-expert]
+    uwaga: "Akty dostępne bezpłatnie w ELI/ISAP (api.sejm.gov.pl, isap.sejm.gov.pl są dopuszczone); do pobrania i zarejestrowania (2026-12-01)."
+  - dokument: "Ustawa o prawach konsumenta, Kodeks cywilny (rękojmia, reklamacje), zasady schematów kartowych (chargeback)"
+    dostep: niezarejestrowana
+    klucze: [chargeback, prawa konsumenta, reklamacja usługi ładowania]
+    temat: "D07.06 termin i forma rozpatrzenia reklamacji kierowcy, zwroty poza PSD2"
+    przywolana_w: [ev-charging-operations-expert]
+    uwaga: "Ustawy PL dostępne w ELI/ISAP (do zarejestrowania). Zasady Visa/Mastercard są dokumentami schematów — dostępność niesprawdzona (2026-12-01)."
   - dokument: "eMIP (Gireve) — Protocol Description 1.0.17 i Implementation Guide 1.0.7 (eMIP v0.7.4)"
     dostep: licencja_poufna
     klucze: [emip]

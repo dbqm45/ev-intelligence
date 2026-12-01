@@ -24,7 +24,12 @@ historii w commicie.
   przebiegach autor czyta tylko tabelę zbiorczą (nie wyjście konsoli z liniami ✗).
 - **Tematy bez skilla w bazie** (z ewaluacji dev2 i taksonomii 1.1.0, gdzie poddomena ma `skills: []`): wybór
   lokalizacji stacji (D17/D18), RODO historii ładowań, NIS2 i EN 18031 (RED), D01.08 (CHAdeMO, GB/T, SAE J1772/J3400,
-  MCS) i D01.11 (IEC 63110/63119). Każdy wymaga najpierw źródeł oficjalnych w `sources/*.yaml`. Zamknięte 2026-12-01:
+  MCS) i D01.11 (IEC 63110/63119). Każdy wymaga najpierw źródeł oficjalnych w `sources/*.yaml`.
+- **Do zarejestrowania dla D07.04/D07.06** (bezpłatne, hosty dopuszczone): Prawo energetyczne i rozporządzenie o
+  kwalifikacjach (kto może serwisować stację), ustawa o prawach konsumenta i Kodeks cywilny (termin i forma reklamacji).
+  Wpisy w `sources/niedostepne.yaml`; pliki `serwis-terenowy.md` i `obsluga-kierowcy.md` mówią dziś, że tego nie obejmują.
+- **Holdout dla nowych plików** (płatny, za zgodą): D07.04/D07.06, OSCP, Modbus/SunSpec/MQTT nie mają jeszcze scenariuszy
+  holdout pisanych przez agenta bez dostępu do skilli; jest tylko scenariusz `serwis-naprawa-badanie-udt` (dev). Zamknięte 2026-12-01:
   D07.04, D07.06 (operacje), D01.09 tylko OSCP 2.0, D01.10: SunSpec (modele i Information Model 1.9), Modbus RTU/ASCII/TCP i MQTT (od 2026-12-01).
 - **Hosty zablokowane dla D01.09–D01.10** (2026-12-01): `www.modbus.org` i `sunspec.org` są dopuszczone w sieci
   środowiska, ale same strony odrzucają pobieranie automatyczne (HTTP 403: zapora WAF, wyzwanie Cloudflare). Właściciel
