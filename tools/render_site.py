@@ -222,8 +222,9 @@ def build_data(root: Path = ROOT) -> dict:
         subs = []
         for s in d.get("subdomains", []) or []:
             owners = s["skills"] if "skills" in s else d.get("skills", [])
+            topics = [t if isinstance(t, str) else "; ".join(f"{k}: {v}" for k, v in t.items()) for t in s.get("topics", [])]
             subs.append({"id": s["id"], "name": s["name"], "priority": s.get("priority", ""),
-                         "topics": s.get("topics", []), "skills": owners, "explicit": "skills" in s})
+                         "topics": topics, "skills": owners, "explicit": "skills" in s})
         domains.append({"id": d["id"], "name": d["name"], "priority": d.get("priority", ""),
                         "description": d.get("description", ""), "skills": d.get("skills", []), "subdomains": subs})
 
@@ -251,207 +252,343 @@ def build_data(root: Path = ROOT) -> dict:
                     skill_skill[(f["skill"], other)] += n
     graph = {"skill_doc": [[s, d, n] for (s, d), n in sorted(skill_doc.items())],
              "skill_skill": [[a, b, n] for (a, b), n in sorted(skill_skill.items())]}
+    for f in files:                                   # linki zwrotne: które pliki wspominają ten plik (albo skill)
+        needle = f["skill"] if f["file"] == "SKILL.md" else f["file"]
+        back = []
+        for g in files:
+            if g is f or (f["file"] == "SKILL.md" and g["skill"] == f["skill"]):
+                continue
+            i = g["text"].find(needle)
+            if i >= 0:
+                back.append({"skill": g["skill"], "file": g["file"], "snippet": g["text"][max(0, i - 80):i + 80]})
+        f["backlinks"] = back
     version = (root / "VERSION").read_text(encoding="utf-8").strip() if (root / "VERSION").exists() else ""
     return {"version": version, "taxonomy_version": str((tax.get("taxonomy") or {}).get("version", "")),
             "domains": domains, "skills": skills, "files": files, "sources": src, "unavailable": unavailable,
             "graph": graph}
 
 
-# ───────────────────────────── strona ─────────────────────────────
-
-# ───────────────────────────── strona (statyczny HTML; JavaScript tylko do wyszukiwania i grafu) ─────────────────────────────
+# ───────────────────────────── strona: trzy panele (drzewo kategorii · notatka · kontekst) ─────────────────────────────
+# Statyczny HTML: każdy widok to <section>, przełączany przez CSS :target, więc treść działa bez JavaScript (podgląd
+# pliku). JavaScript tylko dla wyszukiwania, grafu, motywu i podświetlenia bieżącej pozycji w drzewie.
 
 def _e(s) -> str:
     return html.escape(str(s if s is not None else ""))
 
 
+def _a(href: str, label: str, cls: str = "") -> str:
+    c = f' class="{cls}"' if cls else ""
+    return f'<a{c} href="#{_e(href)}">{_e(label)}</a>'
+
+
+def _stem(f: str) -> str:
+    return f[:-3] if f.endswith(".md") else f
+
+
 def _a_skill(s: str) -> str:
-    return f'<a href="#skill--{_e(s)}">{_e(s)}</a>'
+    return _a(f"skill--{s}", s, "wl")
 
 
 def _a_file(s: str, f: str, label: str | None = None) -> str:
-    return f'<a href="#plik--{_e(s)}--{_e(f)}">{_e(label or f)}</a>'
+    return _a(f"plik--{s}--{f}", label or (s if f == "SKILL.md" else _stem(f)), "wl")
 
 
 def _a_src(i: str) -> str:
-    return f'<a href="#zrodlo--{_e(i)}">{_e(i)}</a>'
+    return _a(f"zrodlo--{i}", i, "wl")
 
 
-def view_mapa(d: dict) -> str:
-    n_sub = sum(len(x["subdomains"]) for x in d["domains"])
-    gaps = sum(1 for x in d["domains"] for s in x["subdomains"] if not s["skills"])
-    h = [f'<h1>Mapa pokrycia</h1><p class="muted">{len(d["domains"])} domen · {n_sub} poddomen · '
-         f'<span class="gap">{gaps} luk</span> (poddomena bez skilla) · {len(d["skills"])} skilli · {len(d["sources"])} '
-         'dokumentów źródłowych. Właściciel poddomeny pochodzi z taksonomii; to nie znaczy, że każdy jej temat jest już '
-         'opisany.</p>']
+def _a_dom(dom: dict) -> str:
+    return _a(f"dom--{dom['id']}", f"{dom['id']} {dom['name']}", "wl")
+
+
+def _a_sub(s: dict) -> str:
+    return _a(f"sub--{s['id']}", f"{s['id']} {s['name']}", "wl")
+
+
+def _tags(*tags: str) -> str:
+    return '<div class="tags">' + "".join(f"<span>#{_e(t)}</span>" for t in tags if t) + "</div>"
+
+
+def _props(*parts: str) -> str:
+    return '<div class="props">' + " · ".join(p for p in parts if p) + "</div>"
+
+
+def _panel(title: str, body: str) -> str:
+    return f'<div class="pane"><h4>{_e(title)}</h4>{body or "<p class=muted>—</p>"}</div>'
+
+
+def _note(crumb: str, article: str, aside: str = "") -> str:
+    return (f'<div class="crumb">{crumb}</div><div class="cols"><article>{article}</article>'
+            + (f'<aside>{aside}</aside>' if aside else "") + "</div>")
+
+
+def _gaps(dom: dict) -> int:
+    return sum(1 for s in dom["subdomains"] if not s["skills"])
+
+
+def _skill_domains(d: dict, n: str) -> list[dict]:
+    return [dom for dom in d["domains"] if n in dom["skills"]]
+
+
+def _doc_list(d: dict, ids, counts: dict | None = None) -> str:
+    rows = []
+    for i in ids:
+        s = d["sources"].get(i)
+        if not s:
+            continue
+        n = (counts or {}).get(i, len(s["cites"]))
+        title = f' · {_e(s["title"][:70])}' if s["title"] else ""
+        rows.append(f'<div class="li">{_a_src(i)} <span class="muted">· {n} cyt.{title}</span></div>')
+    return "".join(rows)
+
+
+def tree(d: dict) -> str:
+    h = ['<nav class="tree" aria-label="Kategorie">', _a("start", "Start", "top"), _a("mapa", "Mapa pokrycia", "top"),
+         _a("graf", "Graf zależności", "top js-on"), '<details open><summary>Kategorie (taksonomia)</summary>']
     for dom in d["domains"]:
-        g = sum(1 for s in dom["subdomains"] if not s["skills"])
-        h.append(f'<details class="card" open><summary>{_e(dom["id"])} {_e(dom["name"])} <span class="muted">· '
-                 f'{_e(dom["priority"])} · {len(dom["subdomains"])} poddomen</span>'
-                 + (f' <span class="gap">· {g} luk</span>' if g else "") + '</summary>'
-                 f'<p class="muted">{_e(dom["description"])}</p><div class="tbl"><table><thead><tr><th>Poddomena</th>'
-                 '<th>Skill</th><th>Tematy</th></tr></thead><tbody>')
+        g = _gaps(dom)
+        badge = f' <span class="gap">{g}</span>' if g else ""
+        h.append(f'<details><summary>{_a(f"dom--{dom["id"]}", f"{dom["id"]} {dom["name"]}")}{badge}</summary>')
         for s in dom["subdomains"]:
-            sk = "<br>".join(f'{_a_skill(x)} <span class="muted" title="znaczniki źródeł w całym skillu">(skill: '
-                             f'{d["skills"].get(x, {}).get("tags", 0)} cyt.)</span>' for x in s["skills"]) \
-                or '<span class="gap">luka: brak skilla</span>'
-            h.append(f'<tr><td>{_e(s["id"])} {_e(s["name"])}</td><td>{sk}</td><td class="muted">'
-                     f'{"; ".join(_e(x) for x in s["topics"])}</td></tr>')
-        h.append("</tbody></table></div></details>")
+            gap = ' <span class="gap">luka</span>' if not s["skills"] else ""
+            h.append(f'<div class="leaf">{_a(f"sub--{s["id"]}", f"{s["id"]} {s["name"]}")}{gap}</div>')
+        h.append("</details>")
+    h.append('</details><details><summary>Skille</summary>')
+    for n, s in d["skills"].items():
+        h.append(f'<details><summary>{_a(f"skill--{n}", n)}</summary>')
+        for f in s["files"]:
+            h.append(f'<div class="leaf">{_a(f"plik--{n}--{f}", _stem(f))}</div>')
+        h.append("</details>")
+    h.append(f'</details>{_a("zrodla", f"Źródła ({len(d["sources"])})", "top")}'
+             f'{_a("niedostepne", f"Niedostępne ({len(d["unavailable"])})", "top")}</nav>')
     return "".join(h)
 
 
 def view_start(d: dict) -> str:
     n_sub = sum(len(x["subdomains"]) for x in d["domains"])
-    gaps = sum(1 for x in d["domains"] for s in x["subdomains"] if not s["skills"])
+    gaps = sum(_gaps(x) for x in d["domains"])
     n_tags = sum(s["tags"] for s in d["skills"].values())
-    h = [f'<h1>Wiedza o ładowaniu pojazdów elektrycznych</h1><div class="card"><p><b>{len(d["skills"])} skilli · '
-         f'{len(d["files"])} plików · {n_tags} znaczników źródeł · {len(d["sources"])} dokumentów oficjalnych · '
-         f'{len(d["unavailable"])} norm niedostępnych</b></p><p>Każdy fakt ma znacznik źródła, np. '
-         '<code>[OCPI230 §10.3.1]</code>; kliknięcie pokazuje dokument z rejestru i wszystkie miejsca, które go cytują. '
-         '<b>Wniosek</b> w treści oznacza rekomendację wyprowadzoną z faktów, nie cytat.</p><p>'
-         '<a href="#mapa">Mapa pokrycia</a> — domeny i poddomeny z luk&shy;ami · <a href="#graf">Graf</a> — które skille '
-         'opierają się na których dokumentach · <a href="#zrodla">Źródła</a> · <a href="#niedostepne">Niedostępne</a>'
-         '</p></div><h2>Pokrycie domen</h2><div class="tbl"><table><thead><tr><th>Domena</th><th>Skille</th>'
-         f'<th>Poddomeny</th><th>Luki</th></tr></thead><tbody>']
-    for dom in d["domains"]:
-        g = sum(1 for s in dom["subdomains"] if not s["skills"])
-        h.append(f'<tr><td>{_e(dom["id"])} {_e(dom["name"])}</td><td>' + ", ".join(_a_skill(x) for x in dom["skills"])
-                 + f'</td><td>{len(dom["subdomains"])}</td><td>' + (f'<span class="gap">{g}</span>' if g else "0")
-                 + "</td></tr>")
-    h.append(f'</tbody></table></div><p class="muted">Razem {n_sub} poddomen, {gaps} bez skilla.</p><h2>Skille</h2>')
-    return "".join(h) + view_skille(d).replace("<h1>Skille</h1>", "", 1)
+    rows = "".join(f'<tr><td>{_a_dom(dom)}</td><td>{", ".join(_a_skill(x) for x in dom["skills"])}</td>'
+                   f'<td>{len(dom["subdomains"])}</td><td>{f"<span class=gap>{_gaps(dom)}</span>" if _gaps(dom) else "0"}</td></tr>'
+                   for dom in d["domains"])
+    cards = "".join(f'<div class="card">{_a_skill(n)}<p>{_e(s["description"])}</p><p class="muted">{len(s["files"])} plików · '
+                    f'{s["tags"]} znaczników</p></div>' for n, s in d["skills"].items())
+    art = (f'<h1>Wiedza o ładowaniu pojazdów elektrycznych</h1>'
+           + _props(f"{len(d['skills'])} skilli", f"{len(d['files'])} plików", f"{n_tags} znaczników źródeł",
+                    f"{len(d['sources'])} dokumentów", f"{len(d['unavailable'])} norm niedostępnych")
+           + '<p>Lewy panel to kategorie z taksonomii: domena → poddomena → pliki z treścią. Każdy fakt ma znacznik źródła, '
+             'np. <span class="wl">OCPI230 §10.3.1</span>; kliknięcie otwiera dokument z rejestru. <b>Wniosek</b> oznacza '
+             'rekomendację wyprowadzoną z faktów, nie cytat. Strona tylko pokazuje treść — zmiany idą przez repozytorium.</p>'
+           + f'<h2>Kategorie</h2><div class="tbl"><table><tr><th>Domena</th><th>Skille</th><th>Poddomeny</th><th>Luki</th></tr>'
+           + rows + f'</table></div><p class="muted">{n_sub} poddomen, {gaps} bez skilla.</p><h2>Skille</h2><div class="grid">'
+           + cards + "</div>")
+    top = sorted(d["sources"].items(), key=lambda kv: -len(kv[1]["cites"]))[:10]
+    aside = (_panel("Najczęściej cytowane dokumenty", _doc_list(d, [i for i, _ in top]))
+             + _panel("Luki (poddomeny bez skilla)", "".join(f'<div class="li">{_a_sub(s)}</div>' for dom in d["domains"]
+                                                             for s in dom["subdomains"] if not s["skills"])))
+    return _note("Start", art, aside)
 
 
-def view_skille(d: dict) -> str:
-    h = ["<h1>Skille</h1>"]
-    for n, s in d["skills"].items():
-        h.append(f'<div class="card"><h3>{_a_skill(n)}</h3><p>{_e(s["description"])}</p><p class="muted">'
-                 f'{len(s["files"])} plików · {s["tags"]} znaczników · {len(s["docs"])} dokumentów · przegląd '
-                 f'{_e(s["przeglad"])}</p></div>')
-    return "".join(h)
+def view_dom(d: dict, dom: dict) -> str:
+    files = [f for f in d["files"] if f["skill"] in dom["skills"]]
+    rows = "".join(f'<tr><td>{_a_sub(s)}</td><td>{", ".join(_a_skill(k) for k in s["skills"]) or "<span class=gap>luka</span>"}'
+                   f'</td><td>{"; ".join(_e(t) for t in s["topics"])}</td></tr>' for s in dom["subdomains"])
+    art = (f'<h1>{_e(dom["id"])} {_e(dom["name"])}</h1>'
+           + _props(f"priorytet: {_e(dom['priority'])}", "skille: " + (", ".join(_a_skill(k) for k in dom["skills"]) or "—"))
+           + _tags("domena", dom["id"], dom["priority"]) + f'<p>{_e(dom["description"])}</p>'
+           + f'<h2>Poddomeny</h2><div class="tbl"><table><tr><th>Poddomena</th><th>Skill</th><th>Tematy</th></tr>{rows}</table></div>'
+           + "<h2>Pliki z treścią</h2><ul>" + "".join(f'<li>{_a_file(f["skill"], f["file"], f["skill"] + " / " + _stem(f["file"]))}'
+                                                     f' <span class="muted">— {_e(f["title"])} ({f["tags"]} znaczników)</span></li>'
+                                                     for f in files) + "</ul>")
+    counts: dict[str, int] = defaultdict(int)
+    for f in files:
+        for c in d["sources"].values():
+            pass
+    for i, s in d["sources"].items():
+        n = sum(1 for c in s["cites"] if c["skill"] in dom["skills"])
+        if n:
+            counts[i] = n
+    ids = sorted(counts, key=lambda i: -counts[i])
+    gaps = [s for s in dom["subdomains"] if not s["skills"]]
+    aside = (_panel("Dokumenty, na których opiera się domena", _doc_list(d, ids, counts))
+             + (_panel("Luki", "".join(f'<div class="li">{_a_sub(s)}</div>' for s in gaps)) if gaps else ""))
+    return _note(f'Kategorie / {_e(dom["id"])}', art, aside)
+
+
+def view_sub(d: dict, dom: dict, s: dict) -> str:
+    owner = (", ".join(_a_skill(k) for k in s["skills"]) if s["skills"]
+             else '<span class="gap">luka: żaden skill nie obejmuje tej poddomeny</span>')
+    files = [f for f in d["files"] if f["skill"] in s["skills"]]
+    art = (f'<h1>{_e(s["id"])} {_e(s["name"])}</h1>' + _props("domena: " + _a_dom(dom), f"priorytet: {_e(s['priority'])}",
+                                                               "skill: " + owner)
+           + _tags("poddomena", dom["id"], s["id"], "luka" if not s["skills"] else "")
+           + "<h2>Tematy</h2><ul>" + "".join(f"<li>{_e(t)}</li>" for t in s["topics"]) + "</ul>"
+           + ("<h2>Pliki skilli tej poddomeny</h2><ul>" + "".join(
+               f'<li>{_a_file(f["skill"], f["file"], f["skill"] + " / " + _stem(f["file"]))} <span class="muted">— '
+               f'{_e(f["title"])}</span></li>' for f in files) + "</ul>" if files else "")
+           + '<p class="muted">Skill odpowiada za poddomenę według taksonomii; nie każdy temat musi być już opisany.</p>')
+    sib = "".join(f'<div class="li{" cur" if x is s else ""}">{_a_sub(x)}</div>' for x in dom["subdomains"])
+    return _note(f'Kategorie / {_e(dom["id"])} / {_e(s["id"])}', art, _panel("Poddomeny w " + dom["id"], sib))
 
 
 def view_skill(d: dict, n: str) -> str:
     s = d["skills"][n]
     files = {(f["skill"], f["file"]): f for f in d["files"]}
-    h = [f'<h1>{_e(n)}</h1><p>{_e(s["description"])}</p><p class="muted">{_e(s["katalog"])}</p><h2>Pliki</h2><ul>']
-    for f in s["files"]:
-        x = files[(n, f)]
-        h.append(f'<li>{_a_file(n, f)} <span class="muted">— {_e(x["title"])} · {x["tags"]} znaczników</span></li>')
-    h.append('</ul><h2>Dokumenty, na których się opiera</h2><p>'
-             + " ".join(f'<a class="pill" href="#zrodlo--{_e(x)}">{_e(x)}</a>' for x in s["docs"]) + "</p>")
+    art = (f'<h1>{_e(n)}</h1>' + _props(f"{s['tags']} znaczników", f"przegląd {_e(s['przeglad'])}")
+           + f'<p>{_e(s["description"])}</p><p class="muted">{_e(s["katalog"])}</p><h2>Pliki</h2><ul>'
+           + "".join(f'<li>{_a_file(n, f)} <span class="muted">— {_e(files[(n, f)]["title"])} · {files[(n, f)]["tags"]} '
+                     f'znaczników</span></li>' for f in s["files"]) + "</ul>")
     subs = [x for dom in d["domains"] for x in dom["subdomains"] if n in x["skills"]]
-    h.append("<h2>Poddomeny taksonomii</h2><ul>" + "".join(f'<li>{_e(x["id"])} {_e(x["name"])}</li>' for x in subs)
-             + "</ul>")
-    return "".join(h)
+    aside = (_panel("Kategorie", "".join(f'<div class="li">{_a_dom(x)}</div>' for x in _skill_domains(d, n))
+                    + "".join(f'<div class="li sub">{_a_sub(x)}</div>' for x in subs))
+             + _panel("Dokumenty źródłowe", _doc_list(d, s["docs"], {i: sum(1 for c in d["sources"][i]["cites"]
+                                                                            if c["skill"] == n) for i in s["docs"]})))
+    return _note(f'Skille / {_e(n)}', art, aside)
 
 
-def view_file(f: dict) -> str:
-    return (f'<p class="muted">{_a_skill(f["skill"])} / {_e(f["file"])} · {f["tags"]} znaczników · źródła: '
-            + ", ".join(_a_src(x) for x in f["docs"]) + f'</p><article>{f["html"]}</article>')
+def view_file(d: dict, f: dict) -> str:
+    doms = _skill_domains(d, f["skill"])
+    art = (_props("skill: " + _a_skill(f["skill"]), "kategorie: " + ", ".join(_a_dom(x) for x in doms),
+                  f"{f['tags']} znaczników") + _tags(*[x["id"] for x in doms]) + f["html"])
+    counts = defaultdict(int)
+    for i, s in d["sources"].items():
+        counts[i] = sum(1 for c in s["cites"] if c["skill"] == f["skill"] and c["file"] == f["file"])
+    back = "".join(f'<div class="li">{_a_file(b["skill"], b["file"], b["skill"] + " / " + _stem(b["file"]))}'
+                   f'<div class="snip">…{_e(b["snippet"])}…</div></div>' for b in f["backlinks"])
+    aside = (_panel(f"Linki zwrotne ({len(f['backlinks'])})", back)
+             + _panel("Linki wychodzące — źródła", _doc_list(d, f["docs"], counts)))
+    return _note(f'Skille / {_a(f"skill--{f["skill"]}", f["skill"])} / {_e(_stem(f["file"]))}', art, aside)
 
 
 def view_zrodla(d: dict) -> str:
     by = defaultdict(list)
     for i, s in d["sources"].items():
         by[s["registry"]].append((i, s))
-    h = ['<h1>Dokumenty źródłowe</h1><p class="muted">Rejestr <code>sources/*.yaml</code>: adres, data pobrania, '
-         'SHA-256, licencja. Teksty dokumentów nie są częścią przeglądarki.</p>']
+    h = ['<h1>Dokumenty źródłowe</h1><p class="muted">Rejestr <code>sources/*.yaml</code>: adres, data pobrania, SHA-256, '
+         'licencja. Teksty dokumentów nie są częścią przeglądarki.</p>']
     for r, items in by.items():
-        h.append(f'<h2>{_e(r)}</h2><div class="tbl"><table><thead><tr><th>ID</th><th>Dokument</th><th>Cytowań</th>'
-                 '</tr></thead><tbody>')
-        for i, s in items:
-            c = len(s["cites"])
-            h.append(f'<tr><td>{_a_src(i)}</td><td>{_e(s["title"])}</td><td>{c or "<span class=warn>0</span>"}</td></tr>')
-        h.append("</tbody></table></div>")
-    return "".join(h)
+        h.append(f'<h2>{_e(r)}</h2><div class="tbl"><table><tr><th>ID</th><th>Dokument</th><th>Cytowań</th></tr>')
+        h += [f'<tr><td>{_a_src(i)}</td><td>{_e(s["title"])}</td><td>{len(s["cites"]) or "<span class=warn>0</span>"}</td></tr>'
+              for i, s in items]
+        h.append("</table></div>")
+    return _note("Źródła", "".join(h))
 
 
-def view_zrodlo(i: str, s: dict) -> str:
+def view_zrodlo(d: dict, i: str, s: dict) -> str:
     url = f'<a href="{_e(s["url"])}" target="_blank" rel="noopener noreferrer">{_e(s["url"])}</a>' if s["url"] else "—"
-    h = [f'<h1>{_e(i)}</h1><div class="card"><p><b>{_e(s["title"])}</b></p><p>URL: {url}</p><p>Pobrano: '
-         f'{_e(s["date"])} · rejestr <code>sources/{_e(s["registry"])}</code>'
-         + (f' · pakiet {_e(s["package"])}' if s["package"] else "") + f'</p><p>Licencja: {_e(s["licence"]) or "—"}</p>'
-         f'<p class="muted">SHA-256: <code>{_e(s["sha256"]) or "—"}</code></p>'
-         + (f'<p class="muted">{_e(s["note"])}</p>' if s["note"] else "") + f'</div><h2>Cytowany w ({len(s["cites"])})</h2>']
     by = defaultdict(list)
     for c in s["cites"]:
         by[(c["skill"], c["file"])].append(c)
-    for (sk, f), cs in by.items():
-        h.append(f'<details class="card"><summary>{_a_file(sk, f, sk + "/" + f)} <span class="muted">· {len(cs)}</span>'
-                 "</summary><ul>" + "".join(f'<li><code>[{_e(c["tag"])}]</code> <span class="muted">linia {c["line"]}'
-                                            "</span></li>" for c in cs) + "</ul></details>")
-    return "".join(h)
+    art = (f'<h1>{_e(i)}</h1><p><b>{_e(s["title"])}</b></p>'
+           + _props(f"pobrano {_e(s['date'])}", f"rejestr <code>sources/{_e(s['registry'])}</code>",
+                    f"pakiet {_e(s['package'])}" if s["package"] else "")
+           + f'<p>URL: {url}</p><p>Licencja: {_e(s["licence"]) or "—"}</p><p class="muted">SHA-256: <code>{_e(s["sha256"]) or "—"}</code></p>'
+           + (f'<p class="muted">{_e(s["note"])}</p>' if s["note"] else "")
+           + f'<h2>Cytowany w ({len(s["cites"])})</h2>'
+           + "".join(f'<details class="card"><summary>{_a_file(sk, f, sk + " / " + _stem(f))} <span class="muted">· {len(cs)}</span>'
+                     "</summary><ul>" + "".join(f'<li><code>[{_e(c["tag"])}]</code> <span class="muted">linia {c["line"]}</span></li>'
+                                                for c in cs) + "</ul></details>" for (sk, f), cs in by.items()))
+    per_skill = defaultdict(int)
+    for c in s["cites"]:
+        per_skill[c["skill"]] += 1
+    aside = _panel("Skille, które go cytują", "".join(f'<div class="li">{_a_skill(k)} <span class="muted">· {n}</span></div>'
+                                                      for k, n in sorted(per_skill.items(), key=lambda kv: -kv[1])))
+    return _note(f'Źródła / {_e(i)}', art, aside)
 
 
 def view_niedostepne(d: dict) -> str:
-    h = ['<h1>Normy i dokumenty niedostępne</h1><p class="muted">Wpisy z <code>sources/niedostepne.yaml</code>. To nie '
-         'są źródła: baza nie opisuje ich treści i mówi o tym w pierwszym zdaniu odpowiedzi.</p><div class="tbl"><table>'
-         '<thead><tr><th>Dokument</th><th>Dostęp</th><th>Temat</th><th>Przywołany przez</th><th>W skillach</th></tr>'
-         '</thead><tbody>']
-    for u in d["unavailable"]:
-        note = f'<br><span class="muted">{_e(u["note"])}</span>' if u["note"] else ""
-        h.append(f'<tr><td>{_e(u["name"])}{note}</td><td>{_e(u["access"])}</td><td>{_e(u["topic"])}</td><td>'
-                 + "<br>".join(_e(x) for x in u["cited_by"]) + "</td><td>"
-                 + "<br>".join(_a_skill(x) if x in d["skills"] else _e(x) for x in u["skills"]) + "</td></tr>")
-    return "".join(h) + "</tbody></table></div>"
+    rows = "".join(f'<tr><td>{_e(u["name"])}{f"<br><span class=muted>{_e(u["note"])}</span>" if u["note"] else ""}</td>'
+                   f'<td>{_e(u["access"])}</td><td>{_e(u["topic"])}</td><td>{"<br>".join(_e(x) for x in u["cited_by"])}</td>'
+                   f'<td>{"<br>".join(_a_skill(x) if x in d["skills"] else _e(x) for x in u["skills"])}</td></tr>'
+                   for u in d["unavailable"])
+    return _note("Niedostępne", '<h1>Normy i dokumenty niedostępne</h1><p class="muted">Wpisy z <code>sources/niedostepne.yaml</code>. '
+                 'To nie są źródła: baza nie opisuje ich treści i mówi o tym w pierwszym zdaniu odpowiedzi.</p><div class="tbl"><table>'
+                 '<tr><th>Dokument</th><th>Dostęp</th><th>Temat</th><th>Przywołany przez</th><th>W skillach</th></tr>' + rows + "</table></div>")
+
+
+def view_mapa(d: dict) -> str:
+    h = ['<h1>Mapa pokrycia</h1><p class="muted">Wszystkie poddomeny z właścicielem z taksonomii; luka = poddomena bez skilla.</p>']
+    for dom in d["domains"]:
+        h.append(f'<h2>{_a_dom(dom)}{f" <span class=gap>· {_gaps(dom)} luk</span>" if _gaps(dom) else ""}</h2>'
+                 '<div class="tbl"><table><tr><th>Poddomena</th><th>Skill</th><th>Tematy</th></tr>')
+        h += [f'<tr><td>{_a_sub(s)}</td><td>{", ".join(_a_skill(k) for k in s["skills"]) or "<span class=gap>luka</span>"}</td>'
+              f'<td class="muted">{"; ".join(_e(t) for t in s["topics"])}</td></tr>' for s in dom["subdomains"]]
+        h.append("</table></div>")
+    return _note("Mapa pokrycia", "".join(h))
 
 
 VIEW_GRAF = """<h1>Graf zależności</h1><p class="muted">Skille (duże koła na okręgu) i dokumenty źródłowe (kolor = rejestr,
-wielkość = liczba cytowań). Dokument ustawia się bliżej skilli, które go cytują; grubość krawędzi to liczba cytowań. Najedź
-na węzeł, żeby zobaczyć jego połączenia; kliknij, aby otworzyć; przeciągaj węzły i tło, kółkiem myszy przybliżaj.</p>
-<p class="js-off gap">Graf wymaga JavaScript. Otwórz plik w zwykłej przeglądarce (Chrome, Firefox, Safari, Edge), a nie
-w podglądzie pliku.</p>
+wielkość = liczba cytowań). Najedź na węzeł, żeby zobaczyć jego połączenia; kliknij, aby otworzyć; przeciągaj węzły i tło,
+kółkiem myszy przybliżaj.</p><p class="js-off gap">Graf wymaga JavaScript — otwórz plik w zwykłej przeglądarce.</p>
 <p><label><input type="checkbox" id="gss"> krawędzie skill–skill</label> · <label>min. cytowań <input type="number"
 id="gmin" value="1" min="1" style="width:4em"></label> · <span id="ginfo" class="muted"></span></p>
 <canvas id="gc" style="width:100%;height:72vh;border:1px solid var(--line);border-radius:8px;background:var(--card);
 touch-action:none"></canvas><div id="glegend" class="muted" style="margin-top:6px"></div>"""
 
-VIEW_SZUKAJ = """<h1>Wyszukiwanie</h1><p class="js-off gap">Wyszukiwanie wymaga JavaScript. Otwórz plik w zwykłej
-przeglądarce, a nie w podglądzie pliku.</p><div id="wyniki"></div>"""
+VIEW_SZUKAJ = """<h1>Wyszukiwanie</h1><p class="js-off gap">Wyszukiwanie wymaga JavaScript — otwórz plik w zwykłej
+przeglądarce.</p><div id="wyniki"></div>"""
 
 CSS = """
-:root{--bg:#fbfbfa;--fg:#1d1f22;--muted:#666b73;--line:#e3e4e6;--card:#fff;--accent:#1f6feb;--tag:#7a3e9d;--gap:#b42318;--ok:#1a7f37;--warn:#9a6700}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121416;--fg:#e6e7e9;--muted:#9aa0a8;--line:#2a2e33;--card:#1a1d21;--accent:#6aa6ff;--tag:#c792ea;--gap:#ff7b72;--ok:#56d364;--warn:#e3b341}}
-:root[data-theme=dark]{--bg:#121416;--fg:#e6e7e9;--muted:#9aa0a8;--line:#2a2e33;--card:#1a1d21;--accent:#6aa6ff;--tag:#c792ea;--gap:#ff7b72;--ok:#56d364;--warn:#e3b341}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:2}
-header b{font-size:16px}nav a{margin-right:12px}input[type=search]{flex:1;min-width:180px;max-width:420px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
-main{max-width:1100px;margin:0 auto;padding:16px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-a.tag{color:var(--tag);font-size:.92em;white-space:nowrap}code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 3px}
-pre{background:var(--card);border:1px solid var(--line);padding:10px;overflow:auto}.tbl{overflow-x:auto}table{border-collapse:collapse;margin:8px 0;width:100%}
-th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
-.muted{color:var(--muted)}.gap{color:var(--gap);font-weight:600}.ok{color:var(--ok)}.warn{color:var(--warn)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
-details>summary{cursor:pointer;font-weight:600}li.d1{margin-left:1.2em}li.d2{margin-left:2.4em}.pill{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 7px;font-size:.85em;margin:1px 2px}
-mark{background:#ffe58f;color:#000}.hit{margin:6px 0;padding:6px 0;border-bottom:1px solid var(--line)}
+:root{--bg:#fbfbfa;--side:#f3f3f1;--fg:#1d1f22;--muted:#666b73;--line:#e1e1de;--card:#fff;--accent:#7048e8;--link:#6741d9;--tagbg:#efe9ff;--gap:#c92a2a;--warn:#9a6700;--act:#e7e1fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1e1e1e;--side:#181818;--fg:#dcddde;--muted:#9a9a9a;--line:#2e2e2e;--card:#232323;--accent:#a88bfa;--link:#a88bfa;--tagbg:#2c2540;--gap:#ff7b72;--warn:#e3b341;--act:#2f2f3a}}
+:root[data-theme=dark]{--bg:#1e1e1e;--side:#181818;--fg:#dcddde;--muted:#9a9a9a;--line:#2e2e2e;--card:#232323;--accent:#a88bfa;--link:#a88bfa;--tagbg:#2c2540;--gap:#ff7b72;--warn:#e3b341;--act:#2f2f3a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}a.tag,.wl{color:var(--link)}
+header{position:sticky;top:0;z-index:3;display:flex;gap:12px;align-items:center;padding:8px 14px;background:var(--side);border-bottom:1px solid var(--line)}
+header b{font-size:15px}header .muted{font-size:12.5px}header input{margin-left:auto;width:min(360px,45vw);padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
 button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
-main>section{display:none;scroll-margin-top:70px}main>section:target{display:block}
-main>#start{display:block}main>section:target~#start{display:none}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 46px)}
+.treewrap{background:var(--side);border-right:1px solid var(--line);position:sticky;top:46px;height:calc(100vh - 46px);overflow:auto;padding:8px 6px 40px}
+.treewrap>summary{display:none}.tree{font-size:13px}.tree a{color:var(--fg);display:block;padding:2px 8px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree a:hover{background:var(--act);text-decoration:none}.tree a.top{font-weight:600;margin:2px 0}.tree a.cur{background:var(--act);color:var(--accent)}
+.tree details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:4px;padding:1px 0 1px 6px;color:var(--muted)}
+.tree details>summary::before{content:"▸";font-size:10px;width:10px}.tree details[open]>summary::before{content:"▾"}
+.tree details>summary a{display:inline;padding:1px 4px;color:var(--fg)}.tree details details{margin-left:12px}.tree .leaf{margin-left:26px}
+main{min-width:0}main>section{display:none}main>section:target{display:block}main>#start{display:block}main>section:target~#start{display:none}
+.crumb{padding:8px 22px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px}.cols>article{padding:14px 30px 60px;max-width:900px;min-width:0}
+.cols>aside{border-left:1px solid var(--line);background:var(--side);padding:10px 14px;font-size:13px;min-width:0}
+.cols:not(:has(aside)){grid-template-columns:minmax(0,1fr)}
+.pane h4{margin:10px 0 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pane .li{padding:5px 0;border-bottom:1px solid var(--line)}
+.pane .li.sub{padding-left:12px}.pane .li.cur a{font-weight:700}.snip{color:var(--muted);font-size:12px;margin-top:2px}
+.props{color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+.tags{margin:6px 0 10px}.tags span{display:inline-block;background:var(--tagbg);color:var(--accent);border-radius:10px;padding:0 8px;margin:0 6px 4px 0;font-size:12px}
+code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 3px}
+pre{background:var(--card);border:1px solid var(--line);padding:10px;overflow:auto}.tbl{overflow-x:auto}table{border-collapse:collapse;margin:8px 0;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
+.muted{color:var(--muted)}.gap{color:var(--gap);font-weight:600;font-size:.9em}.warn{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}.card p{margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}li.d1{margin-left:1.2em}li.d2{margin-left:2.4em}
+mark{background:#ffe58f;color:#000}.hit{margin:6px 0;padding:6px 0;border-bottom:1px solid var(--line)}
 html.js .js-off{display:none}html:not(.js) .js-on{display:none}
+@media (max-width:1150px){.cols{grid-template-columns:minmax(0,1fr)}.cols>aside{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.treewrap{position:static;height:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+.treewrap>summary{display:block;font-weight:600;padding:4px 8px;cursor:pointer}.treewrap:not([open]){padding-bottom:6px}.treewrap>summary::before{content:"☰ "}.cols>article{padding:12px 16px 40px}
+header{flex-wrap:wrap;gap:6px 10px}header .muted{display:none}header input{flex:1;min-width:0;width:auto;margin-left:0}.crumb{padding:8px 16px}}
 """
 
 
 def render(data: dict) -> str:
-    sections = [("graf", VIEW_GRAF), ("skille", view_skille(data)),
-                ("zrodla", view_zrodla(data)), ("niedostepne", view_niedostepne(data)), ("szukaj", VIEW_SZUKAJ)]
-    sections += [(f"skill--{n}", view_skill(data, n)) for n in data["skills"]]
-    sections += [(f'plik--{f["skill"]}--{f["file"]}', view_file(f)) for f in data["files"]]
-    sections += [(f"zrodlo--{i}", view_zrodlo(i, s)) for i, s in data["sources"].items()]
-    sections.append(("mapa", view_mapa(data)))
-    sections.append(("start", view_start(data)))    # ostatnia: widoczna domyślnie, ukrywana przez „:target ~ #start”
+    d = data
+    sections = [("graf", _note("Graf", VIEW_GRAF)), ("szukaj", _note("Wyszukiwanie", VIEW_SZUKAJ)),
+                ("mapa", view_mapa(d)), ("zrodla", view_zrodla(d)), ("niedostepne", view_niedostepne(d))]
+    for dom in d["domains"]:
+        sections.append((f"dom--{dom['id']}", view_dom(d, dom)))
+        sections += [(f"sub--{s['id']}", view_sub(d, dom, s)) for s in dom["subdomains"]]
+    sections += [(f"skill--{n}", view_skill(d, n)) for n in d["skills"]]
+    sections += [(f'plik--{f["skill"]}--{f["file"]}', view_file(d, f)) for f in d["files"]]
+    sections += [(f"zrodlo--{i}", view_zrodlo(d, i, s)) for i, s in d["sources"].items()]
+    sections.append(("start", view_start(d)))   # ostatnia: widoczna domyślnie, ukrywana przez „:target ~ #start”
     body = "\n".join(f'<section id="{_e(i)}">{h}</section>' for i, h in sections)
-    js_data = {"version": data["version"], "skills": {n: {"tags": s["tags"]} for n, s in data["skills"].items()},
+    js_data = {"version": d["version"], "skills": {n: {"tags": s["tags"]} for n, s in d["skills"].items()},
                "sources": {i: {"title": s["title"], "registry": s["registry"], "cites": len(s["cites"])}
-                           for i, s in data["sources"].items()},
-               "files": [{"skill": f["skill"], "file": f["file"], "title": f["title"], "text": f["text"]}
-                         for f in data["files"]],
-               "graph": data["graph"]}
+                           for i, s in d["sources"].items()},
+               "files": [{"skill": f["skill"], "file": f["file"], "title": f["title"], "text": f["text"]} for f in d["files"]],
+               "graph": d["graph"]}
     blob = json.dumps(js_data, ensure_ascii=False).replace("</", "<\\/")
-    return PAGE.replace("__CSS__", CSS).replace("__BODY__", body).replace("__DATA__", blob) \
-        .replace("__VER__", _e(f'wiedza {data["version"]} · taksonomia {data["taxonomy_version"]} · tylko podgląd')) \
-        .replace("__GRAPH__", GRAPH_JS)
+    return (PAGE.replace("__CSS__", CSS).replace("__TREE__", tree(d)).replace("__BODY__", body).replace("__DATA__", blob)
+            .replace("__VER__", _e(f'wiedza {d["version"]} · taksonomia {d["taxonomy_version"]} · tylko podgląd'))
+            .replace("__GRAPH__", GRAPH_JS))
 
 
 GRAPH_JS = r"""function initGraf(){
@@ -515,12 +652,12 @@ PAGE = r"""<!doctype html>
 <title>EV Intelligence</title><style>__CSS__</style>
 <script>document.documentElement.classList.add('js')</script></head><body>
 <header><b>EV Intelligence</b><span class="muted">__VER__</span>
-<nav><a href="#start">Start</a><a href="#mapa">Mapa</a><a href="#graf">Graf</a><a href="#skille">Skille</a><a href="#zrodla">Źródła</a><a href="#niedostepne">Niedostępne</a></nav>
-<input class="js-on" type="search" id="q" placeholder="Szukaj w treści skilli…" aria-label="Szukaj">
+<input class="js-on" type="search" id="q" placeholder="Szukaj w treści…" aria-label="Szukaj">
 <button class="js-on" id="theme" title="Przełącz jasny i ciemny motyw">Motyw</button></header>
+<div class="app"><details class="treewrap" open><summary>Kategorie i skille</summary>__TREE__</details>
 <main>
 __BODY__
-</main>
+</main></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent);
@@ -533,11 +670,17 @@ function szukaj(q){
   const words=q.toLowerCase().split(/\s+/).filter(Boolean),hits=[];
   for(const f of D.files){const low=f.text.toLowerCase();if(words.every(w=>low.includes(w))){const i=low.indexOf(words[0]);hits.push([f,f.text.slice(Math.max(0,i-90),i+200)])}}
   const re=new RegExp('('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
-  out.innerHTML=`<p class="muted">${esc(q)}: ${hits.length} plików</p>`+hits.map(([f,snip])=>`<div class="hit"><a href="#plik--${esc(f.skill)}--${esc(f.file)}">${esc(f.skill)} / ${esc(f.file)}</a> <span class="muted">— ${esc(f.title)}</span><br><span class="muted">…${esc(snip).replace(re,'<mark>$1</mark>')}…</span></div>`).join('')}
+  out.innerHTML=`<p class="muted">${esc(q)}: ${hits.length} plików</p>`+hits.map(([f,snip])=>`<div class="hit"><a href="#plik--${esc(f.skill)}--${esc(f.file)}">${esc(f.skill)} / ${esc(f.file.replace(/\.md$/,''))}</a> <span class="muted">— ${esc(f.title)}</span><br><span class="muted">…${esc(snip).replace(re,'<mark>$1</mark>')}…</span></div>`).join('')}
 let tm;$('#q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{szukaj(e.target.value);if(location.hash!=='#szukaj')location.hash='#szukaj'},250)});
 const G={};
 __GRAPH__
-function onHash(){if(location.hash==='#graf'){if(!G.stop)initGraf()}else if(G.stop)G.stop();window.scrollTo(0,0)}
+function markTree(){
+  document.querySelectorAll('.tree a.cur').forEach(a=>a.classList.remove('cur'));
+  const h=location.hash||'#start',a=[...document.querySelectorAll('.tree a')].find(x=>x.getAttribute('href')===decodeURIComponent(h));
+  if(a){a.classList.add('cur');let p=a.parentElement;while(p&&!p.classList.contains('tree')){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}
+    const r=a.getBoundingClientRect(),w=document.querySelector('.treewrap');if(w&&(r.top<60||r.bottom>innerHeight))a.scrollIntoView({block:'center'})}}
+function onHash(){if(location.hash==='#graf'){if(!G.stop)initGraf()}else if(G.stop)G.stop();markTree();window.scrollTo(0,0)}
+if(matchMedia('(max-width:760px)').matches)document.querySelector('.treewrap').open=false;
 addEventListener('hashchange',onHash);onHash();
 </script></body></html>
 """

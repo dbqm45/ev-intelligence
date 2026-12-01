@@ -47,6 +47,19 @@ class TestRenderSite(unittest.TestCase):
         self.assertNotIn("ev-kb-poufne", page)
         self.assertEqual(page.count("</script>"), 3)        # dane JSON nie mogą zamknąć znacznika <script>
 
+    def test_three_panes_and_category_notes(self):
+        """Lewy panel kategorii, notatki domen i poddomen, prawy panel z linkami zwrotnymi."""
+        page = rs.render(self.data)
+        self.assertIn('<nav class="tree"', page)
+        for dom in self.data["domains"]:
+            self.assertIn(f'<section id="dom--{dom["id"]}">', page)
+            for s in dom["subdomains"]:
+                self.assertIn(f'<section id="sub--{s["id"]}">', page)
+                self.assertIn(f'href="#sub--{s["id"]}"', page)
+        f = next(x for x in self.data["files"] if x["file"] == "sesja-przerwana.md")
+        self.assertTrue(f["backlinks"])
+        self.assertTrue(all(isinstance(t, str) for d in self.data["domains"] for s in d["subdomains"] for t in s["topics"]))
+
     def test_content_is_static_html(self):
         """Treść jest w HTML, nie w JavaScript: podgląd pliku bez skryptów też ją pokazuje."""
         page = rs.render(self.data)
