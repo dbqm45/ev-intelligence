@@ -3,6 +3,10 @@
 Format: newest version on top ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [SemVer](https://semver.org/)).
 Entries are generated from Conventional Commits by `scripts/release.py` (docs/RELEASING.md).
 
+## [0.1.31] — 2026-12-01
+### Added
+- **kb:** add sourced sequence diagrams rendered as SVG in the browser
+
 ## [0.1.30] — 2026-12-01
 ### Added
 - **kb:** redesign the knowledge browser in a single dark theme
