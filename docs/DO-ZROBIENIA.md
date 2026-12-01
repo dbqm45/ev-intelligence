@@ -25,11 +25,12 @@ historii w commicie.
 - **Tematy bez skilla w bazie** (z ewaluacji dev2 i taksonomii 1.1.0, gdzie poddomena ma `skills: []`): wybór
   lokalizacji stacji (D17/D18), RODO historii ładowań, NIS2 i EN 18031 (RED), D01.08 (CHAdeMO, GB/T, SAE J1772/J3400,
   MCS) i D01.11 (IEC 63110/63119). Każdy wymaga najpierw źródeł oficjalnych w `sources/*.yaml`. Zamknięte 2026-12-01:
-  D07.04, D07.06 (operacje), D01.09 tylko OSCP 2.0, D01.10 tylko model danych SunSpec.
-- **Hosty zablokowane dla D01.09–D01.10** (2026-12-01, odmowa proxy 403): `www.modbus.org`, `www.sunspec.org`,
-  `docs.oasis-open.org` (MQTT) dałyby bezpłatne specyfikacje; `www.openadr.org`, `www.eebus.org` — warunki pobrania
-  nieznane; IEEE 2030.5, IEC 61850, M-Bus/DLMS, CAN to zapewne normy płatne. Decyzja o sieci środowiska należy do
-  właściciela.
+  D07.04, D07.06 (operacje), D01.09 tylko OSCP 2.0, D01.10 tylko model danych SunSpec i MQTT (od 2026-12-01).
+- **Hosty zablokowane dla D01.09–D01.10** (2026-12-01): `www.modbus.org` i `sunspec.org` są dopuszczone w sieci
+  środowiska, ale same strony odrzucają pobieranie automatyczne (HTTP 403: zapora WAF, wyzwanie Cloudflare). Specyfikacje
+  Modbus i SunSpec może dostarczyć człowiek ręcznie. MQTT pobrany z `docs.oasis-open.org` (`sources/oasis-mqtt.yaml`).
+  `www.openadr.org`, `www.eebus.org` (odmowa proxy 403) — warunki pobrania nieznane; IEEE 2030.5, IEC 61850,
+  M-Bus/DLMS, CAN to zapewne normy płatne. Decyzja o sieci środowiska należy do właściciela.
 
 ## Scalanie wiedzy z pack-ev (fabryka tf)
 - **Stan i plan:** `todo/tf-pack-ev/README.md` i `STATUS.md`. Treść pack-ev (36 skilli `dom-ev-*`, skrypty, testy)

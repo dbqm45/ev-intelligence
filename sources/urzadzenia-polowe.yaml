@@ -5,10 +5,11 @@
 # Pliki JSON nie mają numerów sekcji: znacznik wskazuje cały plik modelu, np. [SUNSPEC-M203], a nazwę punktu
 # (TotWhImp, W_SF) podajesz w tekście — sprawdzasz ją w pliku (pole "name").
 # Niedostępne (2026-12-01, proxy: „403 Forbidden (agent proxy: no rule or network setting allows this host)”):
-# sunspec.org i www.sunspec.org (specyfikacje SunSpec Modbus / Information Model), modbus.org i www.modbus.org
-# (Modbus Application Protocol, Modbus over Serial Line, Messaging on TCP/IP), docs.oasis-open.org i
-# www.oasis-open.org (MQTT 3.1.1 i 5.0), www.dlms.com, www.m-bus.com, www.iso.org, www.can-cia.org, webstore.iec.ch,
-# www.cencenelec.eu. Szczegóły: raport agenta z 2026-12-01; wpisy do sources/niedostepne.yaml decyduje właściciel.
+# www.dlms.com, www.m-bus.com, www.iso.org, www.can-cia.org, webstore.iec.ch, www.cencenelec.eu.
+# sunspec.org i www.modbus.org: hosty dopuszczone w sieci środowiska 2026-12-01, ale strony odrzucają pobieranie
+# automatyczne (HTTP 403: wyzwanie Cloudflare, zapora WAF); specyfikacje SunSpec Modbus / Information Model i Modbus
+# tylko ręcznie od człowieka. MQTT 3.1.1 i 5.0 (OASIS) są w osobnym rejestrze sources/oasis-mqtt.yaml (inny
+# właściciel i licencja). Szczegóły: sources/niedostepne.yaml.
 # Weryfikacja: pobierz url, porównaj sha256.
 
 source_class: A
@@ -62,4 +63,4 @@ documents:
 not_yet_reviewed:
   - "Pozostałe modele z json/ (114 plików, m.in. 101–103 falowniki, 120–124 dawne nastawy i magazyn, 202/204 liczniki, 211–214 liczniki float, 703, 705–712, 714–715 DER, 801, 803–809 baterie i 63001–64415 modele producentów)."
   - "models_workbook.xlsx (arkusz z repozytorium)."
-  - "Specyfikacje SunSpec na sunspec.org (Information Model Specification, SunSpec Modbus): host odrzucony przez proxy 2026-12-01."
+  - "Specyfikacje SunSpec na sunspec.org (Information Model Specification, SunSpec Modbus): strona odrzuca pobieranie automatyczne (HTTP 403, Cloudflare) 2026-12-01; do dostarczenia ręcznie."

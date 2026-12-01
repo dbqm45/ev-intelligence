@@ -188,19 +188,13 @@ niezarejestrowane:
     temat: "D01.10 Modbus RTU/TCP — ramki, kody funkcji, adresowanie rejestrów"
     przywolana_przez: ["21-P2 R §2.1"]
     przywolana_w: [ev-energy-smart-charging-expert, ev-domain-expert]
-    uwaga: "Host modbus.org / www.modbus.org odrzucony przez proxy (403, 2026-12-01). Licencji nie sprawdzono."
+    uwaga: "Host www.modbus.org dopuszczony w sieci środowiska 2026-12-01, ale strona odrzuca pobieranie automatyczne: HTTP 403 „This request has been blocked by the Web Application Firewall policy.”. Dokument może dostarczyć człowiek ręcznie. Licencji nie sprawdzono."
   - dokument: "SunSpec Information Model Specification i SunSpec Modbus (dokumenty na sunspec.org)"
     dostep: zablokowany
     temat: "mapowanie modeli SunSpec na rejestry Modbus, współczynniki skali, wartości niezaimplementowane"
     przywolana_przez: ["21-P2 R §2.1"]
     przywolana_w: [ev-energy-smart-charging-expert]
-    uwaga: "Host sunspec.org / www.sunspec.org odrzucony (403, 2026-12-01). Definicje modeli JSON są w rejestrze (sources/urzadzenia-polowe.yaml)."
-  - dokument: "MQTT Version 3.1.1 i MQTT Version 5.0 (OASIS Standard)"
-    dostep: zablokowany
-    klucze: [mqtt]
-    temat: "D01.10 MQTT — architektura, QoS, bezpieczeństwo"
-    przywolana_w: [ev-energy-smart-charging-expert]
-    uwaga: "docs.oasis-open.org i www.oasis-open.org odrzucone (403, 2026-12-01). Repozytorium github.com/oasis-tcs/mqtt to wg README prace komitetu, nie publikacja standardu."
+    uwaga: "Host sunspec.org dopuszczony w sieci środowiska 2026-12-01, ale strona odrzuca pobieranie automatyczne: HTTP 403, wyzwanie Cloudflare „Just a moment...”. Dokument może dostarczyć człowiek ręcznie. Definicje modeli JSON są w rejestrze (sources/urzadzenia-polowe.yaml)."
   - dokument: "M-Bus (norma CEN, numer nieustalony ze źródła), IEC 62056 DLMS/COSEM, dokumenty DLMS User Association"
     dostep: zablokowany
     klucze: [m-bus, dlms, cosem]
@@ -274,14 +268,15 @@ hosty_zablokowane:
     data: 2026-12-01
   - host: www.modbus.org
     data: 2026-12-01
+    uwaga: "host dopuszczony w sieci środowiska 2026-12-01; strona odrzuca pobieranie automatyczne (HTTP 403, zapora WAF: „This request has been blocked by the Web Application Firewall policy.”); dokumenty tylko ręcznie od człowieka"
   - host: sunspec.org
     data: 2026-12-01
+    uwaga: "host dopuszczony w sieci środowiska 2026-12-01; strona odrzuca pobieranie automatyczne (HTTP 403, wyzwanie Cloudflare „Just a moment...”); dokumenty tylko ręcznie od człowieka"
   - host: www.sunspec.org
-    data: 2026-12-01
-  - host: docs.oasis-open.org
     data: 2026-12-01
   - host: www.oasis-open.org
     data: 2026-12-01
+    uwaga: "nadal odmowa proxy (403, sprawdzone 2026-12-01); strona IPR komitetu MQTT niesprawdzona. Standardy MQTT pobrane z docs.oasis-open.org (sources/oasis-mqtt.yaml)"
   - host: www.dlms.com
     data: 2026-12-01
   - host: www.m-bus.com
