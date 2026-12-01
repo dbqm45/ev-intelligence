@@ -80,7 +80,7 @@ class TestUnavailable(unittest.TestCase):
         self.assertTrue(entries)
         for e in entries:
             self.assertNotIn("id", e)
-            self.assertIn(e.get("dostep"), ("platna", "niezarejestrowana", "licencja_poufna"))
+            self.assertIn(e.get("dostep"), ("platna", "niezarejestrowana", "zablokowany", "licencja_poufna"))
         sources = ev_kb.load_sources()
         self.assertFalse(any(s.registry == "niedostepne.yaml" for s in sources.values()))
         hits = ev_kb.cmd_search("ISO 15118 norma płatna", 20, sources)   # rejestr ma się dać znaleźć, nie musi być w top 5

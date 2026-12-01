@@ -15,7 +15,7 @@
 # - Gdy uzyskamy dokument: pobranie → wpis w `sources/<wydawca>.yaml` z SHA-256 → usunięcie wpisu stąd.
 # - `przywolana_w`: skille, które wymieniają dokument (stan 2026-11-07). Aktualizuj przy zmianach.
 
-updated: 2026-11-27
+updated: 2026-12-01
 
 normy_platne:
   - norma: "ISO 15118 (części -1, -2, -3, -4, -5, -20 oraz -20 Amendment 1)"
@@ -79,12 +79,14 @@ normy_platne:
     temat: "komunikacja z siecią, DER, logiczne węzły (np. DWFL)"
     przywolana_przez: ["201-P2 K §2.4", "21-P2 R §2.1", "21-E §2.22"]
     przywolana_w: [ev-domain-expert, ev-energy-smart-charging-expert]
+    uwaga: "webstore.iec.ch, www.iec.ch, iec.ch: odmowa proxy sesji (403, 2026-12-01); status płatności potwierdza dopiero wydawca."
   - norma: "IEEE 1547-2018, IEEE 2030.5-2018, IEEE 1815 (DNP3)"
     wydawca: IEEE
     dostep: platna
     temat: "DER, kodeksy sieciowe (USA), komunikacja z operatorem sieci"
     przywolana_przez: ["21-P2 R §1, §2.1", "201-P2 K §2.4"]
     przywolana_w: [ev-domain-expert, ev-energy-smart-charging-expert]
+    uwaga: "standards.ieee.org i ieeexplore.ieee.org: odmowa proxy sesji (403, 2026-12-01); warunki dostępu nieustalone."
   - norma: "UL 1741, SAE J3072"
     wydawca: UL / SAE
     dostep: platna
@@ -160,11 +162,57 @@ niezarejestrowane:
     temat: "D15.02, D17 — ekonomika i wykorzystanie stacji bez źródeł oficjalnych"
     przywolana_w: [ev-product-designer]
     uwaga: "Zarejestrowane: EIPA, Eurostat, EAFO, BNetzA (pl-dane, eu-dane, de-dane). Brak: wykorzystanie, przychody, CAPEX/OPEX, aktualne ceny; IEA (403); CEPiK nieprzejrzany; pełne dane EIPA wymagają rejestracji konta."
-  - dokument: "Specyfikacje CHAdeMO, OpenADR, EEBUS, SunSpec, Modbus"
+  - dokument: "Specyfikacja CHAdeMO"
     dostep: niezarejestrowana
-    temat: "komunikacja z pojazdem (CHAdeMO), z siecią i urządzeniami budynku"
-    przywolana_w: [ev-domain-expert, ev-energy-smart-charging-expert, ev-evse-hardware-expert, ev-cpms-architect]
+    klucze: [chademo]
+    temat: "D01.08 komunikacja pojazd ↔ stacja DC (CHAdeMO)"
+    przywolana_w: [ev-domain-expert, ev-evse-hardware-expert, ev-cpms-architect]
     uwaga: "Warunki dostępu (członkostwo, licencja) nieustalone."
+  - dokument: "OpenADR 2.0 (2.0a/2.0b) i OpenADR 3.0 (OpenADR Alliance)"
+    dostep: zablokowany
+    klucze: [openadr]
+    temat: "D01.09 sygnały operatora sieci / agregatora do CSMS (demand response)"
+    przywolana_przez: ["201-P1 §8.5", "201-P2 K §2.4"]
+    przywolana_w: [ev-domain-expert, ev-energy-smart-charging-expert]
+    uwaga: "www.openadr.org i openadr.org: odmowa proxy sesji (403, 2026-12-01). Warunki pobrania (rejestracja, licencja) nieustalone."
+  - dokument: "EEBUS (specyfikacje EEBus Initiative e.V.)"
+    dostep: zablokowany
+    klucze: [eebus]
+    temat: "D01.09 komunikacja z urządzeniami budynku / HEMS, limity zewnętrzne do stacji"
+    przywolana_przez: ["201-P2 K §2.4"]
+    przywolana_w: [ev-domain-expert, ev-energy-smart-charging-expert]
+    uwaga: "www.eebus.org i eebus.org: odmowa proxy sesji (403, 2026-12-01). Warunki pobrania nieustalone."
+  - dokument: "Modbus Application Protocol Specification, Modbus over Serial Line, Modbus Messaging on TCP/IP Implementation Guide (Modbus Organization)"
+    dostep: zablokowany
+    klucze: [modbus]
+    temat: "D01.10 Modbus RTU/TCP — ramki, kody funkcji, adresowanie rejestrów"
+    przywolana_przez: ["21-P2 R §2.1"]
+    przywolana_w: [ev-energy-smart-charging-expert, ev-domain-expert]
+    uwaga: "Host modbus.org / www.modbus.org odrzucony przez proxy (403, 2026-12-01). Licencji nie sprawdzono."
+  - dokument: "SunSpec Information Model Specification i SunSpec Modbus (dokumenty na sunspec.org)"
+    dostep: zablokowany
+    temat: "mapowanie modeli SunSpec na rejestry Modbus, współczynniki skali, wartości niezaimplementowane"
+    przywolana_przez: ["21-P2 R §2.1"]
+    przywolana_w: [ev-energy-smart-charging-expert]
+    uwaga: "Host sunspec.org / www.sunspec.org odrzucony (403, 2026-12-01). Definicje modeli JSON są w rejestrze (sources/urzadzenia-polowe.yaml)."
+  - dokument: "MQTT Version 3.1.1 i MQTT Version 5.0 (OASIS Standard)"
+    dostep: zablokowany
+    klucze: [mqtt]
+    temat: "D01.10 MQTT — architektura, QoS, bezpieczeństwo"
+    przywolana_w: [ev-energy-smart-charging-expert]
+    uwaga: "docs.oasis-open.org i www.oasis-open.org odrzucone (403, 2026-12-01). Repozytorium github.com/oasis-tcs/mqtt to wg README prace komitetu, nie publikacja standardu."
+  - dokument: "M-Bus (norma CEN, numer nieustalony ze źródła), IEC 62056 DLMS/COSEM, dokumenty DLMS User Association"
+    dostep: zablokowany
+    klucze: [m-bus, dlms, cosem]
+    temat: "D01.10 odczyt liczników M-Bus i DLMS/COSEM, kody OBIS"
+    przywolana_przez: ["OCMF (IEC 62056-6-1, -6-2 w odwołaniach)"]
+    przywolana_w: [ev-energy-smart-charging-expert]
+    uwaga: "www.dlms.com, www.m-bus.com, www.cencenelec.eu, webstore.iec.ch odrzucone (403, 2026-12-01). Normy IEC/CEN zwykle płatne; warunki DLMS UA niesprawdzone."
+  - dokument: "ISO 11898 (CAN) i profile CiA (CAN in Automation)"
+    dostep: platna
+    temat: "D01.10 CAN w urządzeniach DC"
+    przywolana_w: [ev-energy-smart-charging-expert]
+    uwaga: "www.iso.org i www.can-cia.org odrzucone (403, 2026-12-01); warunki CiA niesprawdzone."
   - dokument: "eMIP (Gireve) — Protocol Description 1.0.17 i Implementation Guide 1.0.7 (eMIP v0.7.4)"
     dostep: licencja_poufna
     klucze: [emip]
@@ -222,3 +270,43 @@ hosty_zablokowane:
   - host: eur-lex.europa.eu
     data: 2026-11-18
     obejscie: "brak — zapora CloudFront (HTTP 202, x-amzn-waf-action: challenge); publications.europa.eu odrzucony przez proxy; docs/DO-ZROBIENIA.md"
+  - host: modbus.org
+    data: 2026-12-01
+  - host: www.modbus.org
+    data: 2026-12-01
+  - host: sunspec.org
+    data: 2026-12-01
+  - host: www.sunspec.org
+    data: 2026-12-01
+  - host: docs.oasis-open.org
+    data: 2026-12-01
+  - host: www.oasis-open.org
+    data: 2026-12-01
+  - host: www.dlms.com
+    data: 2026-12-01
+  - host: www.m-bus.com
+    data: 2026-12-01
+  - host: www.iso.org
+    data: 2026-12-01
+  - host: www.can-cia.org
+    data: 2026-12-01
+  - host: webstore.iec.ch
+    data: 2026-12-01
+  - host: www.cencenelec.eu
+    data: 2026-12-01
+  - host: www.openadr.org
+    data: 2026-12-01
+  - host: openadr.org
+    data: 2026-12-01
+  - host: www.eebus.org
+    data: 2026-12-01
+  - host: eebus.org
+    data: 2026-12-01
+  - host: standards.ieee.org
+    data: 2026-12-01
+  - host: ieeexplore.ieee.org
+    data: 2026-12-01
+  - host: www.iec.ch
+    data: 2026-12-01
+  - host: iec.ch
+    data: 2026-12-01

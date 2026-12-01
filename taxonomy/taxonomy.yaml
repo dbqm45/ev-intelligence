@@ -10,10 +10,10 @@
 
 taxonomy:
   id: ev-intelligence-taxonomy
-  version: 1.3.0
+  version: 1.4.0
   status: accepted
   accepted: 2026-11-07
-  date: 2026-11-27
+  date: 2026-12-01
   language: pl
 
 facets:
@@ -136,7 +136,7 @@ domains:
     name_en: Communication protocols & standards
     description: Fundament techniczny — komunikacja EV↔EVSE, EVSE↔CSMS, CPO↔eMSP, system↔energia.
     priority: mvp
-    skills: [ev-ocpp-expert, ev-ocpi-roaming-expert, ev-iso15118-pki-expert]
+    skills: [ev-ocpp-expert, ev-ocpi-roaming-expert, ev-iso15118-pki-expert, ev-energy-smart-charging-expert]
     depends_on: [D00]
     subdomains:
       - id: D01.01
@@ -231,7 +231,7 @@ domains:
       - id: D01.09
         key: energy-protocols
         name: Protokoły zarządzania energią
-        skills: []
+        skills: [ev-energy-smart-charging-expert]
         priority: p2
         verify: true
         topics:
@@ -243,7 +243,7 @@ domains:
       - id: D01.10
         key: field-protocols
         name: Komunikacja polowa i urządzeń
-        skills: []
+        skills: [ev-energy-smart-charging-expert]
         priority: p2
         topics:
           - Modbus RTU/TCP — liczniki, falowniki, BESS, rejestry
@@ -609,7 +609,7 @@ domains:
       - id: D07.04
         key: field-service
         name: Serwis terenowy i utrzymanie
-        skills: []
+        skills: [ev-charging-operations-expert]
         priority: p2
         topics:
           - Dyspozytornia, work orders, przeglądy okresowe
@@ -626,7 +626,7 @@ domains:
       - id: D07.06
         key: customer-support
         name: Obsługa klienta (kierowcy)
-        skills: []
+        skills: [ev-charging-operations-expert]
         priority: p2
         topics:
           - Hotline 24/7, typowe zgłoszenia, skrypty

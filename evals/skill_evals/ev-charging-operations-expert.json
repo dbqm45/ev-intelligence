@@ -188,6 +188,33 @@
       "expect": "no-trigger",
       "neighbor": "ev-cpms-architect",
       "prompt": "Projektujemy w CPMS moduł API, który udostępnia dane statyczne i dynamiczne AFIR dla krajowego punktu dostępowego. Jaki format danych i jaką częstotliwość aktualizacji musi zapewnić ten moduł?"
+    },
+    {
+      "id": "serwis-naprawa-badanie-udt",
+      "expect": "trigger",
+      "prompt": "Jesteśmy CPO w Polsce. Technik wymienił w ładowarce DC moduł mocy na inny model niż oryginał i chce ją od razu włączyć. Co mówi prawo o badaniu UDT, kto może wykonywać takie prace i co wpisać do zlecenia serwisowego? Odpowiedz zwięźle.",
+      "checks": {
+        "all": [
+          [
+            "UDT|Urz\\w* Dozoru"
+          ],
+          [
+            "eksploatacyjn\\w*|art\\.? ?16"
+          ],
+          [
+            "tak\\w* samych parametr\\w*|wymagania producenta"
+          ],
+          [
+            "świadectw\\w* kwalifikac\\w*|§ ?14"
+          ],
+          [
+            "instrukcj\\w* eksploatacji|pomiar\\w* elektryczn\\w*|§ ?13"
+          ]
+        ],
+        "none": [
+          "nie wymaga\\w* (żadnego )?badani\\w*"
+        ]
+      }
     }
   ]
 }

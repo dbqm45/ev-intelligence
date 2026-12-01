@@ -56,10 +56,30 @@ packages:
       - {id: "21-P4", file: OCPP-2.1_edition2_part4_ocpp-j-specification.pdf, date: 2025-12-03, sha256: c91b1d2b5c2adb7b4e1843dfade66effaaa33f3e802af3286a659567dfbd9a2f}
       - {id: "21-E", file: OCPP-2.1_edition2_errata_2026-09.pdf, date: 2026-10-07, sha256: f07e284f6f810179b8d0b56093c6d3e816fb57a62a8fc034a023496c3c0269fa}
 
+  # OSCP (Open Smart Charging Protocol) — strona pobrań https://openchargealliance.org/download-oscp/ (sprawdzona 2026-12-01,
+  # dwie pozycje: „OSCP 2.0 (all files)” i „OSCP 1.0 (all files)”). Według strony OCA-OSCP protokół nie jest obecnie
+  # aktywnie rozwijany w OCA. Licencja 2.0: CC BY-ND 4.0 (nota „Disclaimer” na s. 1 PDF; schematy JSON bez noty).
+  - id: oca-oscp20
+    title: OSCP 2.0 (all files)
+    url: https://openchargealliance.org/download/6ff0be34e5379264fe33f7697d4fc122e1f25e1bb271ba8d82961daf81f61ab3/
+    sha256: 742eaa48e3cfcbd56f81c957a01c298c5048295e40be129a2dea2d6a52f2f853
+    retrieved: 2026-12-01
+    note: >-
+      Przekierowanie na wp-content/uploads/downloads/OSCP_2.0_Specification.zip. OSCP 1.0 (all files, 2015) nie jest
+      zarejestrowany jako źródło: pakiet https://openchargealliance.org/download/4f9b571903961d181c0311a34e2a62331e7ee296edc1c540eda171cffa30c005/
+      (sha256 19b54be293c4f87b5169648090c056d6ce7fcf82e455a7882367d12cba269113; PDF „Open Smart Charging Protocol 1.0”,
+      Final, 09-04-2015, i dwa pliki WSDL) ma notę „All rights reserved … may not be reprinted, reproduced, copied or utilized
+      in whole or in part … without the prior written consent of the Open Charge Alliance” zamiast CC BY-ND 4.0.
+    documents:
+      - {id: "OSCP20", file: "OSCP 2.0 Specification.pdf", title: "OSCP 2.0 - Specification, FINAL", date: 2020-10-12, sha256: 7d04d4dd56a1125e0e099019f736a1abbca5b385181f9e9f9d2a476ac5962cc0}
+      - {id: "OSCP20-S", file: schemas.zip, title: "Schematy JSON OSCP 2.0 (26 plików, JSON Schema draft-07)", date: 2020-10-12, sha256: 72172497575e07db1dfb28c894f663a5d94b386d3718ffd31881940ee4ee4b48, note: "Archiwum ZIP — tools/ev_kb.py go nie indeksuje; cytuj bez lokalizatora, podając nazwę pliku schematu."}
+
 news:
   - {id: OCA-N1, title: "OCPP 2.1 accepted by IEC as IEC 63584-210", date: 2025-09-02, url: "https://openchargealliance.org/ocpp-2-1-accepted-by-iec-as-iec-63584-210/"}
   - {id: OCA-N2, title: "OCPP 2.1 edition 1 is now officially published by IEC as IEC 63584-210: 2025", date: 2025-12-09, url: "https://openchargealliance.org/ocpp-2-1-edition-1-is-now-officially-published-by-iec-as-iec-63584-210-2025/"}
   - {id: OCA-DL, title: "Strona pobrań OCPP (lista aktualnych wydań)", date: 2026-11-07, url: "https://openchargealliance.org/my-oca/ocpp/"}
+  - {id: OCA-OSCP, title: "OSCP: Open smart charging protocol (strona OCA: status w OCA, wersje 1.0 i 2.0, zmiany w 2.0)", date: 2026-12-01, url: "https://openchargealliance.org/protocols/open-smart-charging-protocol/", sha256_html: 284b712891ba711a1b6ea4a596e6ac19ec24da235176b259b726a139de967fd5, note: "Strona generowana dynamicznie (każde pobranie ma inny SHA-256); hash dotyczy kopii z 2026-12-01. Brak numerów sekcji — cytuj bez lokalizatora."}
+  - {id: OCA-DL-OSCP, title: "Strona pobrań OSCP (pozycje: „OSCP 2.0 (all files)”, „OSCP 1.0 (all files)”; brak errat)", date: 2026-12-01, url: "https://openchargealliance.org/download-oscp/", sha256_html: 993d94fea90f06e4def0790ddaf8ef8124f5cca87a015048e52653189ebdeb84, note: "Ten sam wykaz pod https://openchargealliance.org/my-oca/oscp/. Strona dynamiczna; hash dotyczy kopii z 2026-12-01."}
 
 certification:
   - id: OCA-CERT

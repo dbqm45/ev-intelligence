@@ -1,6 +1,6 @@
 <!-- AUTO-GENERATED from taxonomy/taxonomy.yaml by tools/render_taxonomy.py — do not edit by hand. -->
 
-# EV Knowledge Taxonomy — drzewo (v1.3.0, accepted, 2026-11-27)
+# EV Knowledge Taxonomy — drzewo (v1.4.0, accepted, 2026-12-01)
 
 **Domeny: 23 · poddomeny: 129 · tematy: 321.** Legenda: `MVP` = Etap 1, `P2` = Etap 4, `P3` = później; ⚠️ = wersje/numery do weryfikacji w źródle pierwotnym.
 
@@ -9,7 +9,7 @@
 | ID | Domena | Priorytet | Poddomeny | Skille | Zależy od |
 |----|--------|-----------|-----------|--------|-----------|
 | D00 | [Fundamenty, terminologia i model domenowy](#d00--foundations) *(przekrojowa)* | MVP | 5 | `ev-domain-expert` | — |
-| D01 | [Protokoły i standardy komunikacji](#d01--protocols) | MVP | 11 | `ev-ocpp-expert`, `ev-ocpi-roaming-expert`, `ev-iso15118-pki-expert` | D00 |
+| D01 | [Protokoły i standardy komunikacji](#d01--protocols) | MVP | 11 | `ev-ocpp-expert`, `ev-ocpi-roaming-expert`, `ev-iso15118-pki-expert`, `ev-energy-smart-charging-expert` | D00 |
 | D02 | [Normy elektrotechniczne i fizyka ładowania](#d02--electrical) | P2 | 5 | `ev-evse-hardware-expert` | D00 |
 | D03 | [Urządzenia, komponenty i producenci](#d03--hardware) | MVP | 7 | `ev-evse-hardware-expert`, `ev-evse-diagnostics-expert`, `ev-charging-operations-expert` | D00, D01, D02 |
 | D04 | [Pojazd, bateria i interakcja EV–EVSE](#d04--vehicle) | P2 | 5 | `ev-evse-diagnostics-expert` | D01, D02 |
@@ -185,7 +185,7 @@ Skill: brak skilla (luka w bazie)
 
 `knowledge/protocols/energy-protocols/`
 
-Skill: brak skilla (luka w bazie)
+Skill: `ev-energy-smart-charging-expert`
 
 - OSCP (Open Smart Charging Protocol)
 - OpenADR 2.0 / 3.0
@@ -197,7 +197,7 @@ Skill: brak skilla (luka w bazie)
 
 `knowledge/protocols/field-protocols/`
 
-Skill: brak skilla (luka w bazie)
+Skill: `ev-energy-smart-charging-expert`
 
 - Modbus RTU/TCP — liczniki, falowniki, BESS, rejestry
 - SunSpec
@@ -551,7 +551,7 @@ Skill: `ev-charging-operations-expert`
 
 `knowledge/operations/field-service/`
 
-Skill: brak skilla (luka w bazie)
+Skill: `ev-charging-operations-expert`
 
 - Dyspozytornia, work orders, przeglądy okresowe
 - Części zamienne, logistyka, bezpieczeństwo prac
@@ -570,7 +570,7 @@ Skill: `ev-charging-operations-expert`
 
 `knowledge/operations/customer-support/`
 
-Skill: brak skilla (luka w bazie)
+Skill: `ev-charging-operations-expert`
 
 - Hotline 24/7, typowe zgłoszenia, skrypty
 - Reklamacje, zwroty, komunikacja w trakcie awarii
@@ -1255,7 +1255,7 @@ Scenariusze end-to-end łączące wiele domen — test wartości całej bazy.
 | `ev-charging-operations-expert` | Charging Operations Expert | MVP | D03, D07, D18, D21 |
 | `ev-integration-architect` | EV Integration Architect | P2 | D05, D13, D14, D21 |
 | `ev-billing-tariff-expert` | EV Billing & Tariff Expert | P2 | D09, D10 |
-| `ev-energy-smart-charging-expert` | Energy & Smart Charging Expert | P2 | D08 |
+| `ev-energy-smart-charging-expert` | Energy & Smart Charging Expert | P2 | D01, D08 |
 | `ev-iso15118-pki-expert` | ISO 15118 & PKI Expert | P2 | D01, D11 |
 | `ev-compliance-expert` | Compliance Expert | P2 | D10, D12, D13, D20 |
 | `ev-product-designer` | EV Product Designer | P2 | D05, D15, D16, D17 |

@@ -10,11 +10,12 @@ metadata:
 # Energy & Smart Charging Expert — sterowanie mocą ładowania
 
 Skill odpowiada, **ile mocy dostanie pojazd i kto o tym decyduje**: profile OCPP, ich łączenie, limity przyłącza,
-sygnały zewnętrzne, profile z roamingu i wymogi AFIR. Taksonomia: D08.01–D08.03, D08.06 (V2X i DER w OCPP 2.1). Sieć: brak.
+sygnały zewnętrzne, profile z roamingu i wymogi AFIR. Taksonomia: D08.01–D08.03, D08.06 (V2X i DER w OCPP 2.1), D01.09 (OSCP), D01.10 (model danych SunSpec). Sieć: brak.
 
 **Zasada źródeł.** Fakty mają znacznik `[dokument §]` i pochodzą z `sources/*.yaml`: OCPP 1.6 i 2.0.1 (OCA), OCPI 2.3.0
-(EVRF), AFIR (wersja skonsolidowana), OCPP 2.1 części 0 i 2 z erratą 2026-09. **ISO 15118 i IEC 61851 (płatne), protokoły sieci i budynku
-(EEBUS, OpenADR, IEC 61850, Modbus), przyłączenie do sieci i rynek energii nie są opracowane.** Wtedy mówisz, czego
+(EVRF), AFIR (wersja skonsolidowana), OCPP 2.1 części 0 i 2 z erratą 2026-09. Do tego OSCP 2.0 (OCA) i definicje modeli SunSpec
+(`sources/urzadzenia-polowe.yaml`). **ISO 15118 i IEC 61851 (płatne), EEBUS, OpenADR, IEEE 2030.5, IEC 61850, transport
+Modbus/MQTT/M-Bus/CAN, przyłączenie do sieci i rynek energii nie są opracowane.** Wtedy mówisz, czego
 brakuje, i nie odpowiadasz z pamięci.
 
 **Źródła niedostępne.** Gdy odpowiedź zależy od normy płatnej albo dokumentu z `sources/niedostepne.yaml`, piszesz to w
@@ -32,6 +33,8 @@ pierwszym zdaniu odpowiedzi: której normy nie da się sprawdzić i dlaczego. Do
 | `references/sterowanie-i-topologie.md` | równoważenie w stacji, sterowanie centralne, Local Controller, limit a pobór (MeterValues, `*.Offered`, `Inlet`), limity zewnętrzne (EMS, DSO, `isGridCritical`), wielu aktorów, priorytet, OCPI ChargingProfiles, AFIR, przegląd OCPP 2.1 |
 | `references/v2x-der-ocpp21.md` | OCPP 2.1: setpoint i limity rozładowania, tryby V2X, autoryzacja V2X, profile dynamiczne, EMS, FCR/aFRR, równoważenie z budynkiem, offline (`maxOfflineDuration`), DER (SetDERControl), pomiar i rozliczenie energii oddanej (rejestry Import/Export, OCPI CDR), errata |
 | `references/kalkulator-harmonogramu.md` | harmonogram złożony (`GetCompositeSchedule`) z profili 1.6 / 2.0.1 / 2.1 skryptem `scripts/composite_schedule.py`: uruchomienie, wejście, kody wyjścia, reguły z różnicami wersji, limit lokalny bez profilu, A/W i fazy, punkty nieokreślone, odmowy (V2X, EVSE 0), rozbieżności dokumentów |
+| `references/oscp.md` | OSCP 2.0 (OCA, nierozwijany): role Capacity Provider / Flexibility Provider / Capacity Optimizer, prognoza mocy grupy (CONSUMPTION, GENERATION, FALLBACK_*, OPTIMUM), rejestracja, handshake, heartbeat i moce awaryjne offline, komunikaty REST i typy danych, wymagania FR, relacja do OCPP, rozbieżności tekst–schemat |
+| `references/komunikacja-urzadzen.md` | odczyt licznika, falownika i magazynu w obiekcie (EMS, równoważenie mocy): model danych SunSpec (modele 1, 201/203, 701/702/704, 713, 802), punkty obowiązkowe, znak mocy, nastawy, styk z OCPP (limit zewnętrzny, K27); transport Modbus, MQTT, M-Bus/DLMS, CAN niedostępny |
 
 ## Procedura
 1. **Kontekst:** wersja OCPP, AC czy DC, liczba EVSE i stacji na wspólnym przyłączu, kto ustala limity (CSMS, Local
@@ -96,4 +99,5 @@ Fakty:
 ## Źródła
 `sources/oca-ocpp.yaml` (16 §3.13, §5.7, §5.16, §7.8–7.14, §9.4; 16E; S16; 201-P2 blok K; 201-APP §3.1.16; 201-CSV;
 201-E; 21-P0; 21-P2 bloki K, Q, R; 21-APP; 21-E), `sources/evrf-ocpi.yaml` (OCPI230 §14), `sources/eu-afir.yaml` (AFIR art. 2, 5, 14, 15). Pobrane
-2026-11-07.
+2026-11-07. OSCP 2.0: `sources/oca-ocpp.yaml` (OSCP20, OSCP20-S, OCA-OSCP); SunSpec: `sources/urzadzenia-polowe.yaml`
+(pobrane 2026-12-01).

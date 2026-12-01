@@ -82,8 +82,8 @@ tekście” (`ev_check`) albo `python3 tools/ev_kb.py check plik.md`.
   pochodzi z bazy.
 
 ## 5. Zakres
-Obszary i ich skille: `taxonomy/TAXONOMY.md`. Tematy jeszcze bez skilla (RODO, NIS2, wybór lokalizacji, serwis terenowy,
-CHAdeMO, OpenADR i inne) i nieopracowane płatności (SCA, PCI DSS, polska ustawa o usługach płatniczych):
+Obszary i ich skille: `taxonomy/TAXONOMY.md`. Tematy jeszcze bez skilla (RODO, NIS2, wybór lokalizacji, CHAdeMO i inne
+złącza, IEC 63110/63119) albo bez źródła (OpenADR, EEBUS, IEEE 2030.5, Modbus, MQTT: `sources/niedostepne.yaml`) i nieopracowane płatności (SCA, PCI DSS, polska ustawa o usługach płatniczych):
 `docs/DO-ZROBIENIA.md`.
 
 ## 6. Aktualizacja

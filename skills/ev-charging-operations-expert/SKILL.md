@@ -10,7 +10,7 @@ metadata:
 # Charging Operations Expert — praca NOC i diagnoza
 
 Skill prowadzi **operatora** od objawu do działania: co sprawdzić, w jakiej kolejności, jakim poleceniem, z jakim
-ryzykiem dla trwających sesji. Taksonomia: D07.01–D07.03 (monitoring, diagnostyka, incydenty), D07.05 (KPI), D03.06 (kody błędów), D21.04. Sieć: brak.
+ryzykiem dla trwających sesji. Taksonomia: D07.01–D07.03 (monitoring, diagnostyka, incydenty), D07.04 (serwis terenowy), D07.05 (KPI), D07.06 (obsługa kierowcy), D03.06 (kody błędów), D21.04. Sieć: brak.
 
 **Zasada źródeł.** Fakty z dokumentów OCA, EVRF i aktów UE (`sources/*.yaml`) mają znacznik `[dokument §]`.
 Kolejność kroków i reguły operacyjne to **Wnioski** z tych faktów. Zachowania konkretnych modeli i firmware nie należą do
@@ -31,6 +31,8 @@ wykonawcze 2025/655 art. 2 `[AFIR-655 art. 2]`”. Sam skrót znacznika nic nie 
 | `references/alarmy.md` | priorytety alarmów: severity 0–9, pola NotifyEvent (`cleared`, `cause`), kolejka offline, zdarzenia bezpieczeństwa, errorCode; KPI: dane wejściowe, AFIR „availability of data”, EIPA |
 | `references/dzialania-zdalne.md` | skutki i odpowiedzi poleceń: Reset, ChangeAvailability, UnlockConnector, TriggerMessage; pola GetDiagnostics/GetLog/UpdateFirmware, firmware a trwające sesje |
 | `references/kalkulator-dostepnosci.md` | uptime skryptem `scripts/uptime_kpi.py`: tryb NEVI (23 CFR 680.116(b), 525 600 min, > 97 %, wyłączenia z dowodem, 12 miesięcy, dane kwartalne) i tryb informacyjny AFIR/OCPP bez progu; wejście, wynik, wybory narzędzia, ograniczenia |
+| `references/serwis-terenowy.md` | serwis terenowy: przeglądy, konserwacja i pomiary wg instrukcji eksploatacji (§ 13 rozp. 2019/1316), wyłączenie przy awarii (§ 7), kwalifikacje (§ 14), badania UDT wstępne/eksploatacyjne i kontrola, wymiana części a badanie, minimalne zlecenie pracy, USA (NEVI) |
+| `references/obsluga-kierowcy.md` | obsługa kierowcy: kto przyjmuje zgłoszenie i reklamację (operator vs dostawca usługi), AFIR helpdesk tylko jako dana, `help_phone`/status w OCPI, skrypt zgłoszenia, DisplayMessage przy awarii, Credit CDR, zwrot PSD2 art. 76–77, dostępność infolinii (EAA, PL-DOST), USA |
 
 ## Procedura
 1. **Objaw i zakres.** Jedna stacja, jedno EVSE, lokalizacja czy wiele stacji naraz. Stacja własna (OCPP) czy partnera
@@ -83,7 +85,15 @@ wykonawcze 2025/655 art. 2 `[AFIR-655 art. 2]`”. Sam skrót znacznika nic nie 
   trwających transakcji `[201-P2 L01.FR.07]`.
 - `Accepted` na `UpdateFirmware` albo `GetLog` znaczy tylko start procesu; wynik śledzisz w powiadomieniach o statusie
   `[201-P2 §3.86]` `[201-P2 §3.49]`.
+- Szukanie w AFIR wymogu infolinii 24/7 albo procedury reklamacji: AFIR wymaga tylko danych „Service support” i
+  „Helpdesk telephone” `[AFIR art. 20 ust. 2 lit. a]`. W Polsce reklamacje obsługuje dostawca usługi ładowania
+  `[PL-EMOB art. 3 ust. 2 pkt 2 lit. b]` (`references/obsluga-kierowcy.md`).
+- Powrót do eksploatacji po naprawie bez badania UDT: naprawa i modernizacja wymagają badania `[PL-EMOB art. 16 ust. 2]`,
+  poza wymianą części na części „o takich samych parametrach i charakterystykach lub spełniające wymagania producenta”.
+  Kara za niezapewnienie badań: 20 000 zł za każdą stację `[PL-EMOB art. 45 ust. 2 pkt 4 lit. a]`
+  (`references/serwis-terenowy.md`).
 
 ## Źródła
 `sources/oca-ocpp.yaml` (16, 16E, S16, 201-P2, 201-P4, 201-CSV), `sources/evrf-ocpi.yaml` (OCPI230),
-`sources/eu-afir.yaml` (AFIR, AFIR-655). Pobrane 2026-11-07.
+`sources/eu-afir.yaml` (AFIR, AFIR-655), `sources/pl-prawo.yaml` (PL-EMOB, PL-R1316, PL-DOST), `sources/eu-inne.yaml`
+(PSD2, EAA), `sources/us-prawo.yaml` (US-23CFR680). Pobrane 2026-11-07.
