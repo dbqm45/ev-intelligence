@@ -279,7 +279,7 @@ def build_data(root: Path = ROOT) -> dict:
 
 # ───────────────────────────── strona: trzy panele (drzewo kategorii · notatka · kontekst) ─────────────────────────────
 # Statyczny HTML: każdy widok to <section>, przełączany przez CSS :target, więc treść działa bez JavaScript (podgląd
-# pliku). JavaScript tylko dla wyszukiwania, grafu, motywu i podświetlenia bieżącej pozycji w drzewie.
+# pliku). JavaScript tylko dla wyszukiwania, grafu i podświetlenia bieżącej pozycji w drzewie.
 
 def _e(s) -> str:
     return html.escape(str(s if s is not None else ""))
